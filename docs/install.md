@@ -19,6 +19,8 @@ Thử bản cục bộ không cần cài:
 claude --plugin-dir <đường-dẫn-tới-like-senior>
 ```
 
+Các bước test chi tiết trên Claude Code: [testing-claude-code.md](testing-claude-code.md).
+
 Plugin nạp `hooks/claude.hooks.json`: `SessionStart` chèn dòng `like-senior: hooks=active host=claude`, `PreToolUse` chạy guard trên shell, đọc/sửa file và công cụ MCP.
 
 ## 2. Plugin Codex

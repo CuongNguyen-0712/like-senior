@@ -19,6 +19,7 @@ Một lõi skill duy nhất, bọc bằng plugin mỏng cho Claude Code và Code
 ## Bắt đầu
 
 - Cài: [docs/install.md](docs/install.md)
+- Test trên Claude Code: [docs/testing-claude-code.md](docs/testing-claude-code.md)
 - Thiết lập cho một dự án: [docs/project-setup.md](docs/project-setup.md)
 - Host hỗ trợ gì: [docs/host-capabilities.md](docs/host-capabilities.md)
 

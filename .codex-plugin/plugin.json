@@ -1,0 +1,11 @@
+{
+  "name": "like-senior",
+  "version": "0.2.0",
+  "description": "Điều phối skill và tài liệu cho task kỹ thuật không tầm thường, kèm hook nạp ngữ cảnh và guard chặn thao tác rủi ro.",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex.hooks.json",
+  "interface": {
+    "displayName": "like-senior",
+    "shortDescription": "Điều phối skill như một kỹ sư senior"
+  }
+}

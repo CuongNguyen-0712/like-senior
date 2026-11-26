@@ -1,0 +1,11 @@
+{
+  "name": "like-senior",
+  "owner": { "name": "like-senior maintainers" },
+  "plugins": [
+    {
+      "name": "like-senior",
+      "source": "./",
+      "description": "Điều phối skill và tài liệu, kèm guard chặn thao tác rủi ro."
+    }
+  ]
+}

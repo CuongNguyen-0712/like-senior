@@ -1,6 +1,6 @@
 # Thiết lập phía dự án
 
-like-senior đọc ba file tuỳ chọn trong thư mục `.agents/like-senior/` ở gốc repo của dự án. Không có file nào thì like-senior vẫn chạy: không có bản đồ tài liệu, chưa có skill ngoài nào được duyệt, guard chỉ dùng mẫu chung.
+like-senior đọc ba file tuỳ chọn trong thư mục `.agents/like-senior/` ở gốc repo của dự án. Guard tìm `guard.json` từ thư mục hiện tại của agent đi lên, dừng ở thư mục có `.git`. Không có file nào thì like-senior vẫn chạy: không có bản đồ tài liệu, chưa có skill ngoài nào được duyệt, guard chỉ dùng mẫu chung.
 
 Guard chặn agent ghi vào thư mục này (`self-protect`). Người dùng tự sửa các file này.
 

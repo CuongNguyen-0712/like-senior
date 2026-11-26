@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Validate a skill folder against the Agent Skills format. No dependencies.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -43,7 +43,7 @@ export function validateSkill(skillDir) {
   return { ok: errors.length === 0, errors };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1] ?? '.')).href) {
   const dir = process.argv[2];
   if (!dir) { console.error('usage: validate-skill.mjs <skillDir>'); process.exit(1); }
   const r = validateSkill(dir);

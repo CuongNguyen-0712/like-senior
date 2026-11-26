@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Find broken internal links and unreferenced docs inside a skill folder. No dependencies.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, realpathSync } from 'node:fs';
 import { dirname, join, normalize, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -48,7 +48,7 @@ export function checkReferences(skillDir) {
   return { ok: broken.length === 0 && orphans.length === 0, broken, orphans };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1] ?? '.')).href) {
   const dir = process.argv[2];
   if (!dir) { console.error('usage: check-references.mjs <skillDir>'); process.exit(1); }
   const r = checkReferences(dir);

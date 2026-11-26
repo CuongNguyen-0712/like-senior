@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalize } from '../hooks/scripts/guard.mjs';
 
@@ -126,6 +126,22 @@ test('project patterns from guard.json are enforced', () => {
   writeFileSync(join(cwd, '.agents', 'like-senior', 'guard.json'), '{"productionCommands": ["vercel --prod"]}');
   const r = run(['--host', 'claude'], JSON.stringify(claudeBash('vercel --prod', cwd)));
   assert.match(decision(r).permissionDecisionReason, /\[project-prod-command\]/);
+});
+
+test('stdin with a UTF-8 BOM is accepted', () => {
+  const r = run(['--host', 'claude'], '﻿' + JSON.stringify(claudeBash('cat .env')));
+  assert.equal(r.status, 0);
+  assert.match(decision(r).permissionDecisionReason, /\[secret-env\]/);
+});
+
+test('guard and session-start still run when reached through a symlink/junction', () => {
+  const link = join(mkdtempSync(join(tmpdir(), 'ls-link-')), 'scripts');
+  symlinkSync(dirname(SCRIPT), link, 'junction');
+  const r = spawnSync(process.execPath, [join(link, 'guard.mjs'), '--host', 'claude'], { input: JSON.stringify(claudeBash('cat .env')), encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(decision(r).permissionDecisionReason, /\[secret-env\]/);
+  const s = spawnSync(process.execPath, [join(link, 'session-start.mjs'), '--host', 'claude'], { encoding: 'utf8' });
+  assert.match(s.stdout, /hooks=active host=claude/);
 });
 
 test('missing or bad --host fails closed', () => {

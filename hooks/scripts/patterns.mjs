@@ -1,5 +1,5 @@
 // Core guard patterns. A Pattern is {id, kind: "path"|"command", test(value) => boolean, reason, scope?}.
-// scope "write": path pattern checked only on write targets (write tools, shell redirects).
+// scope "write": path pattern checked on write-tool paths and on every shell command token, not on read tools.
 
 export const normPath = (p) => String(p).trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
 export const baseName = (p) => normPath(p).split('/').filter(Boolean).pop() ?? '';
@@ -8,8 +8,16 @@ export const baseName = (p) => normPath(p).split('/').filter(Boolean).pop() ?? '
 export function segments(command) {
   return String(command)
     .split(/&&|\|\||[;|\n]/)
-    .map((s) => (s.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((t) => t.replace(/^["']|["']$/g, '')))
+    .map((s) => stripWrappers((s.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((t) => t.replace(/^["']|["']$/g, ''))))
     .filter((t) => t.length);
+}
+
+// `sudo rm …`, `env A=1 rm …`, `nohup git push …` → the real command first.
+const WRAPPERS = new Set(['sudo', 'doas', 'env', 'command', 'nohup', 'xargs', 'time', 'exec', 'nice']);
+function stripWrappers(tok) {
+  let i = 0;
+  while (i < tok.length && (WRAPPERS.has(tok[i]) || /^\w+=/.test(tok[i]) || (i > 0 && WRAPPERS.has(tok[i - 1]) && tok[i].startsWith('-')))) i++;
+  return tok.slice(i);
 }
 
 const ENV_FILE = /^\.env(\.[\w.-]+)?$/i;
@@ -20,16 +28,26 @@ const CRED_FILE = /^(credentials(\.json)?|\.netrc|\.pgpass)$/i;
 const DANGEROUS_TARGET = (t) =>
   /^(\/|~|\$HOME|\$\{HOME\}|%USERPROFILE%|[A-Za-z]:[\\/])/.test(t) || normPath(t).split('/').includes('..');
 
+// POSIX rm, PowerShell Remove-Item and aliases, cmd rmdir/rd/del.
+const RM_NAMES = new Set(['rm', 'remove-item', 'ri', 'rd', 'rmdir', 'del', 'erase']);
+const CMD_NAMES = new Set(['rd', 'rmdir', 'del', 'erase']);
+// cmd.exe switches like /s /q; for rm a one-letter `/x` is a real path.
+const isFlag = (name, a) => a.startsWith('-') || (CMD_NAMES.has(name) && /^\/[a-z]$/i.test(a));
+const isRecursive = (name, a) =>
+  a === '--recursive' || /^-r$/i.test(a) || /^-rec/i.test(a) || /^\/s$/i.test(a) ||
+  (name === 'rm' && /^-[a-zA-Z]*[rR][a-zA-Z]*$/.test(a));
+
 function destroyRm(command) {
   return segments(command).some((tok) => {
-    if (baseName(tok[0]) !== 'rm') return false;
+    const name = baseName(tok[0]).toLowerCase();
+    if (!RM_NAMES.has(name)) return false;
     const args = tok.slice(1);
-    const recursive = args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive');
-    return recursive && args.filter((a) => !a.startsWith('-')).some(DANGEROUS_TARGET);
+    return args.some((a) => isRecursive(name, a)) && args.filter((a) => !isFlag(name, a)).some(DANGEROUS_TARGET);
   });
 }
 
-// Force push whose destination ref is one of `branches`.
+// Force push whose destination ref is one of `branches`. No explicit ref (or HEAD)
+// pushes the current branch, which may be protected, so it counts as a hit.
 export function makeForcePushTest(branches) {
   const set = new Set(branches);
   return (command) =>
@@ -38,12 +56,16 @@ export function makeForcePushTest(branches) {
       if (tok[0] !== 'git' || i === -1) return false;
       const args = tok.slice(i + 1);
       const force = args.some((a) => a.startsWith('--force') || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a) || /^\+./.test(a));
-      const hit = args
-        .filter((a) => !a.startsWith('-'))
-        .some((a) => set.has(a.replace(/^\+/, '').split(':').pop().replace(/^refs\/heads\//, '')));
-      return force && hit;
+      const refs = args.filter((a) => !a.startsWith('-')).slice(1); // first positional is the remote
+      const dest = refs.map((a) => a.replace(/^\+/, '').split(':').pop().replace(/^refs\/heads\//, ''));
+      return force && (dest.length === 0 || dest.some((d) => d === 'HEAD' || set.has(d)));
     });
 }
+
+const DB_CLIS = new Set(['psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd', 'mongosh', 'clickhouse-client', 'duckdb', 'cockroach']);
+const DESTRUCTIVE_SQL = /\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE\s+(TABLE\s+)?[\w"`.[]+)/i;
+const dbDestroy = (command) =>
+  DESTRUCTIVE_SQL.test(command) && segments(command).some((tok) => DB_CLIS.has(baseName(tok[0]).toLowerCase().replace(/\.exe$/, '')));
 
 export const CORE_PATTERNS = [
   {
@@ -74,13 +96,13 @@ export const CORE_PATTERNS = [
     id: 'git-force-push',
     kind: 'command',
     test: makeForcePushTest(['main', 'master']),
-    reason: 'force push vào nhánh main/master',
+    reason: 'force push vào main/master, hoặc không nêu nhánh (có thể là nhánh chính)',
   },
   {
     id: 'db-destroy',
     kind: 'command',
-    test: (v) => /\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE)\b/i.test(v),
-    reason: 'lệnh SQL xoá bảng, schema hoặc database',
+    test: dbDestroy,
+    reason: 'lệnh SQL xoá bảng, schema hoặc database qua CLI cơ sở dữ liệu',
   },
   {
     id: 'self-protect',

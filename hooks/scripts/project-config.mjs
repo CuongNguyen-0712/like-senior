@@ -1,7 +1,7 @@
 // Load the project's additive guard patterns from .agents/like-senior/guard.json.
 // The file can only add patterns; nothing in it removes or weakens the core list.
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { makeForcePushTest, normPath } from './patterns.mjs';
 
 export const CONFIG_FILE = '.agents/like-senior/guard.json';
@@ -26,13 +26,22 @@ export function globToRegExp(glob) {
 
 const squash = (s) => ` ${String(s).trim().split(/\s+/).join(' ')} `;
 
+// The agent may have cd'd into a subdirectory: look upward, stopping at the git root.
+function findConfig(cwd) {
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    const file = join(dir, CONFIG_FILE);
+    if (existsSync(file)) return file;
+    if (existsSync(join(dir, '.git')) || dirname(dir) === dir) return null;
+  }
+}
+
 export function loadProjectPatterns(cwd) {
-  const file = join(cwd, CONFIG_FILE);
-  if (!existsSync(file)) return [];
+  const file = findConfig(cwd);
+  if (!file) return [];
 
   let cfg;
   try {
-    cfg = JSON.parse(readFileSync(file, 'utf8'));
+    cfg = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, '')); // PowerShell 5.1 writes a BOM
   } catch (e) {
     fail(`invalid JSON (${e.message})`);
   }

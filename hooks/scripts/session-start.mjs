@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // SessionStart hook: print a short context block. The marker line is printed only
 // when the guard passes its self-check, so the skill never claims protection it lacks.
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { evaluate } from './guard-core.mjs';
 
@@ -31,7 +32,7 @@ export function contextText(host) {
   ].join('\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1] ?? '.')).href) {
   const i = process.argv.indexOf('--host');
   const host = i === -1 ? '' : process.argv[i + 1];
   try {

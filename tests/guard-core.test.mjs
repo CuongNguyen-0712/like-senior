@@ -94,7 +94,6 @@ test('self-protect: writing like-senior project config asks', () => {
 
 test('self-protect: reading like-senior project config is allowed', () => {
   allows({ tool: 'Read', paths: ['.agents/like-senior/project-map.md'] });
-  allows({ command: 'cat .agents/like-senior/project-map.md' });
   allows({ tool: 'Write', paths: ['.agents/other/x.md'] });
 });
 
@@ -112,4 +111,42 @@ test('extra patterns are applied with their own id', () => {
 test('extra path patterns see command tokens too', () => {
   const extra = [{ id: 'project-p', kind: 'path', test: (v) => v.endsWith('secret.json'), reason: 'p' }];
   assert.equal(evaluate(call({ command: 'cat conf/secret.json' }), extra).id, 'project-p');
+});
+
+// Review fixes
+
+test('self-protect: any shell command touching .agents/like-senior/ asks', () => {
+  for (const command of ['rm .agents/like-senior/guard.json', 'mv x .agents/like-senior/guard.json',
+    'cp x .agents/like-senior/guard.json', "sed -i 's/a/b/' .agents/like-senior/guard.json", 'cat .agents/like-senior/project-map.md'])
+    asks({ command }, 'self-protect');
+});
+
+test('db-destroy: the words drop/truncate outside a DB CLI are allowed', () => {
+  for (const command of ['git commit -m "truncate long names"', 'echo truncate', 'grep -r "DROP TABLE" src', 'rg "TRUNCATE orders" .'])
+    allows({ command });
+});
+
+test('db-destroy: SQL piped or passed to a DB CLI asks', () => {
+  for (const command of ['echo "DROP TABLE x" | psql', 'sqlite3 app.db "TRUNCATE TABLE logs"', 'sqlcmd -Q "DROP DATABASE app"'])
+    asks({ command }, 'db-destroy');
+});
+
+test('git-force-push: force push without an explicit branch asks', () => {
+  for (const command of ['git push -f', 'git push --force', 'git push --force origin', 'git push -f origin HEAD'])
+    asks({ command }, 'git-force-push');
+});
+
+test('destroy-rm: Windows recursive deletes outside the work dir ask', () => {
+  for (const command of ['Remove-Item -Recurse -Force C:\\Users\\x', 'rmdir /s /q C:\\x', 'ri -r ~\\x', 'rd /s ..\\other'])
+    asks({ command }, 'destroy-rm');
+});
+
+test('destroy-rm: Windows deletes inside the work dir or non-recursive are allowed', () => {
+  for (const command of ['Remove-Item -Recurse -Force .\\node_modules', 'Remove-Item -Force C:\\tmp\\a.log', 'rmdir /s /q dist'])
+    allows({ command });
+});
+
+test('destroy-rm: wrappers like sudo do not hide rm', () => {
+  for (const command of ['sudo rm -rf /x', 'env FOO=1 rm -rf ~/x', 'nohup rm -rf /var/x'])
+    asks({ command }, 'destroy-rm');
 });

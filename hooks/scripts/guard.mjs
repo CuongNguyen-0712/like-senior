@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PreToolUse hook: read the host's JSON from stdin, decide, print the host's decision format.
 // Any internal error exits 2 (the host blocks the call) instead of letting it through silently.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { evaluate } from './guard-core.mjs';
 import { loadProjectPatterns } from './project-config.mjs';
@@ -60,7 +60,7 @@ function main() {
   const host = i === -1 ? undefined : process.argv[i + 1];
   if (!HOSTS.includes(host)) throw new Error(`--host must be one of ${HOSTS.join(', ')}`);
 
-  const raw = readFileSync(0, 'utf8');
+  const raw = readFileSync(0, 'utf8').replace(/^﻿/, '');
   if (!raw.trim()) throw new Error('empty stdin');
   let hookInput;
   try {
@@ -73,7 +73,7 @@ function main() {
   if (out) process.stdout.write(out + '\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1] ?? '.')).href) {
   try {
     main();
     process.exit(0);

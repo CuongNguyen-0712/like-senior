@@ -72,6 +72,27 @@ test('non-object root throws', () => {
   assert.throws(() => load(['main']), (e) => e.message.includes(FILE));
 });
 
+test('guard.json with a UTF-8 BOM loads', () => {
+  const [p] = loadProjectPatterns(project('﻿{"productionCommands": ["vercel --prod"]}'));
+  assert.equal(p.id, 'project-prod-command');
+});
+
+test('guard.json is found from a subdirectory, up to the git root', () => {
+  const root = project('{"protectedBranches": ["develop"]}');
+  mkdirSync(join(root, '.git'));
+  const sub = join(root, 'packages', 'api');
+  mkdirSync(sub, { recursive: true });
+  const [p] = loadProjectPatterns(sub);
+  assert.equal(p.test('git push -f origin develop'), true);
+});
+
+test('search stops at the git root', () => {
+  const outer = project('{"protectedBranches": ["develop"]}');
+  const repo = join(outer, 'repo');
+  mkdirSync(join(repo, '.git'), { recursive: true });
+  assert.deepEqual(loadProjectPatterns(repo), []);
+});
+
 test('unknown key throws, core patterns cannot be disabled', () => {
   assert.throws(() => load({ disable: ['secret-env'] }), (e) => e.message.includes('disable') && e.message.includes(FILE));
 });

@@ -39,10 +39,10 @@ Khi có dòng `like-senior: hooks=active host=<tên>`, guard chạy trước m�
 | `secret-env` | File `.env`, `.env.*` (trừ `.example`, `.sample`, `.template`) |
 | `secret-key` | `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_ed25519`… (không gồm `.pub`) |
 | `secret-cred` | `credentials`, `credentials.json`, `.netrc`, `.pgpass` |
-| `destroy-rm` | `rm` đệ quy vào đường dẫn tuyệt đối, `~`, `$HOME` hoặc có `..` |
-| `git-force-push` | Force push vào `main` hoặc `master` |
-| `db-destroy` | `DROP TABLE/DATABASE/SCHEMA`, `TRUNCATE` trong lệnh |
-| `self-protect` | Ghi vào `.agents/like-senior/` |
+| `destroy-rm` | Xoá đệ quy (`rm -r`, `Remove-Item -Recurse`, `rmdir /s`…) vào đường dẫn tuyệt đối, `~`, `$HOME` hoặc có `..`; kể cả sau `sudo`, `env`, `nohup` |
+| `git-force-push` | Force push vào `main`, `master`, `HEAD`, hoặc không nêu nhánh |
+| `db-destroy` | `DROP TABLE/DATABASE/SCHEMA`, `TRUNCATE` khi lệnh có CLI cơ sở dữ liệu (`psql`, `mysql`, `sqlite3`, `sqlcmd`…) |
+| `self-protect` | Công cụ ghi vào `.agents/like-senior/`, hoặc lệnh shell nhắc tới thư mục đó |
 | `project-force-push` | Force push vào nhánh dự án khai báo trong `guard.json` |
 | `project-prod-command` | Lệnh production dự án khai báo trong `guard.json` |
 | `project-secret-path` | Đường dẫn bí mật dự án khai báo trong `guard.json` |
@@ -51,7 +51,7 @@ Khi có dòng `like-senior: hooks=active host=<tên>`, guard chạy trước m�
 
 - Công cụ hosted của host (tìm kiếm web, fetch web).
 - Đọc gián tiếp qua lệnh phức tạp (script tự viết rồi chạy, biến môi trường, base64, ghép chuỗi).
-- `Remove-Item -Recurse` của PowerShell.
+- SQL phá huỷ chạy qua công cụ khác CLI cơ sở dữ liệu (ORM, script, MCP).
 - Phán đoán L3/L4: guard không biết một lệnh có chạm production hay không nếu nó không có trong danh sách mẫu. Phán đoán đó vẫn là việc của bạn theo [approval-policy](approval-policy.md).
 
 Guard không chặn không có nghĩa là thao tác được phép.

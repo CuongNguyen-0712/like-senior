@@ -20,7 +20,7 @@
 | 9 | Một phần | Chạy 13 kịch bản trên hai host, ghi `evals/results/`, sửa kịch bản trượt; tag `v0.3.0` |
 | 10 | Bị chặn | Quyền truy cập CodeDev và người duyệt |
 
-`npm test`: 66/66 đạt. `validate-skill.mjs` và `check-references.mjs` trên `skills/like-senior` exit 0.
+`npm test`: 78/78 đạt. `validate-skill.mjs` và `check-references.mjs` trên `skills/like-senior` exit 0.
 
 Quyết định lệch khỏi plan (đã áp dụng):
 
@@ -29,7 +29,7 @@ Quyết định lệch khỏi plan (đã áp dụng):
 - `check-references` chỉ tìm file mồ côi trong `references/` và `templates/`.
 - Thêm `.claude-plugin/marketplace.json` để Claude Code cài được từ git. Không có `hooks/hooks.json` vì cả hai host nạp file mặc định đó.
 - `CODEX_SUPPORTS_ASK = no` lấy từ tài liệu Codex, chưa thử thật.
-- `destroy-rm` không bắt `Remove-Item -Recurse` của PowerShell; ghi trong `security-policy.md`.
+- Sau review toàn nhánh: `self-protect` xét mọi token của lệnh shell (đọc qua shell cũng bị hỏi); `db-destroy` chỉ bắt khi có CLI cơ sở dữ liệu; force push không nêu nhánh hoặc `HEAD` bị hỏi; `destroy-rm` phủ PowerShell/cmd và lệnh bọc `sudo`/`env`/`nohup`; `guard.json` được tìm ngược lên tới gốc git và chấp nhận BOM; script hook chạy đúng khi gọi qua symlink/junction.
 
 **Giả định về hai câu hỏi còn mở:** repo like-senior là repo git riêng tư, cài thẳng từ git; quyền truy cập CodeDev chưa có, nên Task 10 bị chặn cho tới khi được cấp. Nếu câu trả lời khác đi, chỉ `docs/install.md` (Task 8) và Task 10 thay đổi.
 

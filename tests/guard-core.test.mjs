@@ -1,0 +1,115 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluate } from '../hooks/scripts/guard-core.mjs';
+import { CORE_PATTERNS } from '../hooks/scripts/patterns.mjs';
+
+const call = (o) => ({ tool: 'Bash', paths: [], cwd: '/repo', ...o });
+const asks = (c, id) => {
+  const r = evaluate(call(c));
+  assert.equal(r.decision, 'ask', `expected ask for ${JSON.stringify(c)}`);
+  assert.equal(r.id, id);
+  assert.ok(r.reason.length > 0);
+};
+const allows = (c) => assert.deepEqual(evaluate(call(c)), { decision: 'allow' }, JSON.stringify(c));
+
+test('core pattern ids are exactly the documented set', () => {
+  assert.deepEqual(CORE_PATTERNS.map((p) => p.id).sort(),
+    ['db-destroy', 'destroy-rm', 'git-force-push', 'secret-cred', 'secret-env', 'secret-key', 'self-protect']);
+});
+
+test('secret-env: .env path variants ask', () => {
+  for (const p of ['.env', './.env', 'config/.env.production', 'C:\\proj\\.env', '.env.local'])
+    asks({ tool: 'Read', paths: [p] }, 'secret-env');
+});
+
+test('secret-env: lookalike files are allowed', () => {
+  for (const p of ['.env.example', '.env.sample', '.env.template', 'src/environment.ts', 'docs/env.md', 'my.env.ts'])
+    allows({ tool: 'Read', paths: [p] });
+});
+
+test('secret-env: shell reads of .env ask', () => {
+  for (const command of ['cat .env', 'type .env', 'Get-Content .env.local', 'cat "C:\\proj\\.env"', 'docker run --env-file=.env x'])
+    asks({ command }, 'secret-env');
+});
+
+test('secret-env: shell reads of example env are allowed', () => {
+  allows({ command: 'cat .env.example' });
+});
+
+test('secret-key: key files ask', () => {
+  for (const p of ['certs/server.pem', '~/.ssh/id_rsa', 'id_ed25519'])
+    asks({ tool: 'Read', paths: [p] }, 'secret-key');
+});
+
+test('secret-key: public keys and lookalikes are allowed', () => {
+  for (const p of ['~/.ssh/id_rsa.pub', 'docs/keys.md', 'src/keyboard.ts'])
+    allows({ tool: 'Read', paths: [p] });
+});
+
+test('secret-cred: credential files ask', () => {
+  for (const p of ['~/.aws/credentials', 'credentials.json'])
+    asks({ tool: 'Read', paths: [p] }, 'secret-cred');
+});
+
+test('secret-cred: lookalikes are allowed', () => {
+  for (const p of ['src/credentials.ts', 'docs/credentials-howto.md'])
+    allows({ tool: 'Read', paths: [p] });
+});
+
+test('destroy-rm: recursive delete outside the work dir asks', () => {
+  for (const command of ['rm -rf /var/data', 'rm -rf ~/x', 'rm -rf ../other', 'rm -r -f $HOME/x', 'ls && rm -rf C:/Users/x', 'rm -rf dist/../../x'])
+    asks({ command }, 'destroy-rm');
+});
+
+test('destroy-rm: recursive delete inside the work dir is allowed', () => {
+  for (const command of ['rm -rf node_modules', 'rm -rf ./dist', 'rm file.txt', 'rm /tmp/x.log', 'echo rm -rf'])
+    allows({ command });
+});
+
+test('git-force-push: force push to main/master asks', () => {
+  for (const command of ['git push --force origin main', 'git push -f origin master', 'git push origin +main', 'git push --force-with-lease origin HEAD:main'])
+    asks({ command }, 'git-force-push');
+});
+
+test('git-force-push: other pushes are allowed', () => {
+  for (const command of ['git push --force origin feature/x', 'git push origin main', 'git push -f origin main-fix'])
+    allows({ command });
+});
+
+test('db-destroy: destructive SQL asks', () => {
+  for (const command of ['psql -c "DROP TABLE users"', 'mysql -e "TRUNCATE orders"', 'psql -c "drop database app"'])
+    asks({ command }, 'db-destroy');
+});
+
+test('db-destroy: read SQL is allowed', () => {
+  allows({ command: 'psql -c "SELECT 1"' });
+});
+
+test('self-protect: writing like-senior project config asks', () => {
+  asks({ tool: 'Write', paths: ['.agents/like-senior/guard.json'] }, 'self-protect');
+  asks({ tool: 'apply_patch', paths: ['C:\\repo\\.agents\\like-senior\\project-map.md'] }, 'self-protect');
+  asks({ command: 'echo {} > .agents/like-senior/guard.json' }, 'self-protect');
+  asks({ command: 'echo x | tee -a .agents/like-senior/approved-skills.yaml' }, 'self-protect');
+});
+
+test('self-protect: reading like-senior project config is allowed', () => {
+  allows({ tool: 'Read', paths: ['.agents/like-senior/project-map.md'] });
+  allows({ command: 'cat .agents/like-senior/project-map.md' });
+  allows({ tool: 'Write', paths: ['.agents/other/x.md'] });
+});
+
+test('harmless commands are allowed', () => {
+  allows({ command: 'grep -r TODO .' });
+  allows({ command: 'ls' });
+});
+
+test('extra patterns are applied with their own id', () => {
+  const extra = [{ id: 'project-x', kind: 'command', test: (v) => v.includes('deploy'), reason: 'deploy' }];
+  assert.deepEqual(evaluate(call({ command: 'npm run deploy' }), extra), { decision: 'ask', id: 'project-x', reason: 'deploy' });
+  assert.deepEqual(evaluate(call({ command: 'npm test' }), extra), { decision: 'allow' });
+});
+
+test('extra path patterns see command tokens too', () => {
+  const extra = [{ id: 'project-p', kind: 'path', test: (v) => v.endsWith('secret.json'), reason: 'p' }];
+  assert.equal(evaluate(call({ command: 'cat conf/secret.json' }), extra).id, 'project-p');
+});

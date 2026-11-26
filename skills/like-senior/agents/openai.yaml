@@ -1,0 +1,5 @@
+interface:
+  display_name: "like-senior"
+  short_description: "Điều phối skill, tài liệu và phê duyệt như một senior engineer"
+policy:
+  allow_implicit_invocation: true

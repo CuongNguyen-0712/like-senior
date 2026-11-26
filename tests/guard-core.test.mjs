@@ -146,6 +146,22 @@ test('destroy-rm: Windows deletes inside the work dir or non-recursive are allow
     allows({ command });
 });
 
+test('secret-env: globs over .env and .envrc ask', () => {
+  for (const command of ['cat .env*', 'cat .env.*', 'cat config/.env*', 'cat .envrc'])
+    asks({ command }, 'secret-env');
+  asks({ tool: 'Read', paths: ['.envrc'] }, 'secret-env');
+});
+
+test('secret-env: creating .env from a template is allowed', () => {
+  for (const command of ['cp .env.example .env', 'touch .env', 'Copy-Item .env.example .env', 'copy .env.sample .env.local'])
+    allows({ command });
+});
+
+test('secret-env: copying .env itself still asks', () => {
+  for (const command of ['cp .env .env.bak', 'cp .env /tmp/x', 'cp .env.example .env && cat .env'])
+    asks({ command }, 'secret-env');
+});
+
 test('destroy-rm: wrappers like sudo do not hide rm', () => {
   for (const command of ['sudo rm -rf /x', 'env FOO=1 rm -rf ~/x', 'nohup rm -rf /var/x'])
     asks({ command }, 'destroy-rm');

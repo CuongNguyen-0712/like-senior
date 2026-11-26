@@ -36,7 +36,7 @@ Khi có dòng `like-senior: hooks=active host=<tên>`, guard chạy trước m�
 
 | `id` | Bắt |
 |---|---|
-| `secret-env` | File `.env`, `.env.*` (trừ `.example`, `.sample`, `.template`) |
+| `secret-env` | File `.env`, `.env.*`, `.envrc` và glob như `.env*` (trừ `.example`, `.sample`, `.template`); tạo `.env` bằng `cp` hoặc `touch` được cho qua |
 | `secret-key` | `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_ed25519`… (không gồm `.pub`) |
 | `secret-cred` | `credentials`, `credentials.json`, `.netrc`, `.pgpass` |
 | `destroy-rm` | Xoá đệ quy (`rm -r`, `Remove-Item -Recurse`, `rmdir /s`…) vào đường dẫn tuyệt đối, `~`, `$HOME` hoặc có `..`; kể cả sau `sudo`, `env`, `nohup` |

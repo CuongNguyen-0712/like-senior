@@ -53,6 +53,17 @@ test('body over 500 lines is rejected', () => {
   assert.ok(has(r, '500'));
 });
 
+test('folded multi-line description is read in full', () => {
+  const long = '  ' + 'word '.repeat(220).trim();
+  const r = validateSkill(makeSkill('s', { 'SKILL.md': `---\nname: s\ndescription: >\n${long}\n---\n\nbody\n` }));
+  assert.ok(r.errors.some((e) => e.includes('description')), r.errors.join('; '));
+});
+
+test('short folded description passes', () => {
+  const r = validateSkill(makeSkill('s', { 'SKILL.md': '---\nname: s\ndescription: |\n  Line one.\n  Line two.\n---\n\nbody\n' }));
+  assert.deepEqual(r.errors, []);
+});
+
 test('missing SKILL.md is an error', () => {
   const r = validateSkill(makeSkill('s', { 'README.md': 'x' }));
   assert.equal(r.ok, false);

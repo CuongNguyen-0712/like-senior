@@ -43,6 +43,12 @@ test('file referenced only from another reference is not orphan', () => {
   assert.deepEqual(checkReferences(dir), { ok: true, broken: [], orphans: [] });
 });
 
+test('links inside fenced code blocks are ignored', () => {
+  const body = 'See [a](references/a.md).\n\n```markdown\n[example](references/nope.md) and `templates/nope.md`\n```\n';
+  const dir = makeSkill('s', { 'SKILL.md': skillMd('s', 'x', body), 'references/a.md': '# a\n' });
+  assert.deepEqual(checkReferences(dir), { ok: true, broken: [], orphans: [] });
+});
+
 test('http links and anchors are ignored', () => {
   const dir = makeSkill('s', {
     'SKILL.md': skillMd('s', 'x', '[w](https://x.dev/a.md) [h](http://x) [a](#top) [r](references/a.md#sec)\n'),

@@ -34,6 +34,8 @@ export function normalize(hookInput, host) {
     return { tool, paths: [...text.matchAll(PATCH_HEADER)].map((m) => m[1].trim()), cwd };
   }
   const call = { tool, paths: pathLikeValues(input), cwd };
+  // Grep's `glob` picks which files' contents are printed; Glob's `pattern` only lists names.
+  if (tool === 'Grep' && typeof input.glob === 'string') call.paths.push(input.glob);
   if (SHELL_TOOLS.has(tool)) {
     const cmd = Array.isArray(input.command) ? input.command.join(' ') : input.command;
     if (typeof cmd === 'string') call.command = cmd;

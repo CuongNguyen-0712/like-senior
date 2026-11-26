@@ -44,6 +44,12 @@ test('normalize: claude Read/Edit/NotebookEdit/Grep paths', () => {
   assert.deepEqual(normalize(h('Grep', { pattern: 'x', path: 'src' }), 'claude').paths, ['src']);
 });
 
+test('normalize: Grep glob is a path, Glob pattern is not', () => {
+  const h = (tool_name, tool_input) => ({ ...claudeBash(''), tool_name, tool_input });
+  assert.deepEqual(normalize(h('Grep', { pattern: 'KEY', glob: '.env*', output_mode: 'content' }), 'claude').paths, ['.env*']);
+  assert.deepEqual(normalize(h('Glob', { pattern: '**/*.ts' }), 'claude').paths, []);
+});
+
 test('normalize: codex apply_patch takes paths from patch headers, not as a command', () => {
   const patch = '*** Begin Patch\n*** Add File: a.txt\n+DROP TABLE x\n*** Delete File: b.txt\n*** Update File: c.txt\n*** Move to: d.txt\n*** End Patch';
   const c = normalize(codexBase('apply_patch', { command: patch }), 'codex');

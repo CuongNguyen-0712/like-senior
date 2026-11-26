@@ -20,7 +20,7 @@ function stripWrappers(tok) {
   return tok.slice(i);
 }
 
-const ENV_FILE = /^\.env(\.[\w.-]+)?$/i;
+const ENV_FILE = /^\.env(rc|\*|\.[\w.*-]+)?$/i; // also .envrc (direnv) and globs like .env*
 const ENV_SAFE = /\.(example|sample|template)$/i;
 const KEY_FILE = /(\.(pem|key|p12|pfx)$)|(^id_(rsa|dsa|ecdsa|ed25519)$)/i;
 const CRED_FILE = /^(credentials(\.json)?|\.netrc|\.pgpass)$/i;

@@ -25,7 +25,8 @@ export function checkReferences(skillDir) {
 
   for (const abs of mdFiles) {
     const file = toPosix(relative(skillDir, abs));
-    const text = readFileSync(abs, 'utf8');
+    // Links inside fenced code blocks are examples, not references.
+    const text = readFileSync(abs, 'utf8').replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '');
     const targets = [];
     for (const [, t] of text.matchAll(MD_LINK)) {
       if (/^[a-z][a-z0-9+.-]*:/i.test(t) || t.startsWith('#')) continue; // URLs, mailto, anchors

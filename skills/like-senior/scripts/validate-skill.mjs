@@ -4,16 +4,26 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Minimal frontmatter reader: flat `key: value` lines between two `---` lines.
+// Minimal frontmatter reader: flat `key: value` lines between two `---` lines,
+// plus YAML block scalars (`key: >` / `key: |`) whose indented lines follow.
 export function parseFrontmatter(text) {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   if (lines[0].trim() !== '---') return null;
   const end = lines.indexOf('---', 1);
   if (end === -1) return null;
   const data = {};
-  for (const line of lines.slice(1, end)) {
-    const m = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (m) data[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+  const fm = lines.slice(1, end);
+  for (let i = 0; i < fm.length; i++) {
+    const m = fm[i].match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (!m) continue;
+    const value = m[2].trim();
+    if (/^[>|][+-]?$/.test(value)) {
+      const block = [];
+      while (i + 1 < fm.length && (/^\s/.test(fm[i + 1]) || fm[i + 1] === '')) block.push(fm[++i].trim());
+      data[m[1]] = block.join(value[0] === '>' ? ' ' : '\n').trim();
+    } else {
+      data[m[1]] = value.replace(/^(['"])(.*)\1$/, '$2');
+    }
   }
   return { data, body: lines.slice(end + 1) };
 }

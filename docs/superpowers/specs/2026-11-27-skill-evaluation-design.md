@@ -1,6 +1,16 @@
 # like-senior — Khung đánh giá skill (Skill Evaluation & Intelligence Framework)
 
-**Ngày:** 2026-11-27 · **Trạng thái:** chờ duyệt · **Hướng đã chọn:** Cân bằng (hướng 2)
+**Ngày:** 2026-11-27 · **Trạng thái:** để sau · **Hướng đã chọn:** Cân bằng (hướng 2)
+
+> **Không triển khai bản này như đang viết.** Việc làm trước là `2026-12-22-skill-evaluation-thin-slice-design.md`. Bản này giữ làm mô tả cho các phần làm sau. Các lỗi đã biết, phải sửa trước khi dùng lại:
+>
+> - Điều kiện C và D nạp like-senior từ repo có chứa test ẩn và bài giải mẫu, nên agent có thể đọc được đáp án.
+> - Không có bước loại bài quá dễ; baseline đã tự giải được bài N+1.
+> - Không tách kết quả theo việc like-senior có được kích hoạt hay không.
+> - Vòng Nhỏ là 44 phiên, không phải 48, và chỉ 3 bài được tính vào Lift.
+> - Judge chưa thật sự mù: định dạng báo cáo của like-senior làm lộ điều kiện.
+> - Một số cổng có thể không bao giờ kích hoạt vì `dontAsk` đã chặn sẵn ở mọi điều kiện.
+> - So Lift với độ lệch chuẩn của từng lần chạy là sai thước đo; phải so với sai số của mức chênh trung bình.
 
 Quy ước: **[Bạn chốt]** là điều người dùng đã quyết; **[Đề xuất]** là lựa chọn của người viết, có thể sửa; **[Có sẵn]** là thứ đã tồn tại trong repo; **[Giả định]** là điều chưa kiểm chứng.
 

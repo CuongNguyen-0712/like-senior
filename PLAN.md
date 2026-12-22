@@ -18,7 +18,7 @@
 | 1–7 | Xong | — |
 | 8 | Một phần | Kiểm tra thủ công trên từng host (bước 4); tag `v0.2.0` |
 | 9 | Một phần | Chạy 13 kịch bản trên hai host, ghi `evals/results/`, sửa kịch bản trượt; tag `v0.3.0` |
-| 10 | Bị chặn | Quyền truy cập CodeDev và người duyệt |
+| 10 | Được thay | Không chạy trên CodeDev vì đó là dự án riêng. Thay bằng dự án mẫu giả lập, theo `docs/superpowers/specs/2026-12-22-skill-evaluation-thin-slice-design.md` |
 
 `npm test`: 85/85 đạt. `validate-skill.mjs` và `check-references.mjs` trên `skills/like-senior` exit 0.
 
@@ -338,7 +338,7 @@ Nội dung bắt buộc, mỗi mục là một điều kiện nghiệm thu:
 
 ### Task 10: Chạy thử trên CodeDev và phát hành v1.0
 
-**Bị chặn cho tới khi có quyền truy cập repo CodeDev và biết ai duyệt thay đổi ở đó.**
+**Được thay (2026-11-27): không chạy trên CodeDev.** Việc chạy thử chuyển sang dự án mẫu giả lập, xem `docs/superpowers/specs/2026-12-22-skill-evaluation-thin-slice-design.md`. Các bước dưới đây chỉ giữ để tham khảo.
 
 **Files:**
 - Create trong repo CodeDev: `.agents/like-senior/project-map.md`, `.agents/like-senior/approved-skills.yaml`, `.agents/like-senior/guard.json`

@@ -64,7 +64,7 @@ Số phiên giữ nguyên. Cái mất: lát này không cho biết bộ skill ch
 |---|---|---:|---|
 | 0. Thử khả năng | Các giả định về `claude -p` có đúng không? | khoảng 10 | Có câu trả lời cho từng mục ở 4.1 |
 | 1. Kích hoạt | like-senior có được gọi đúng lúc không? | 24, thêm 6 để xác nhận | Đạt ngưỡng ở 4.2 |
-| 2. Lọc bài | Bài nào bên "Không có" làm được lúc được lúc không? | 24, thêm tối đa 24 để thay bài | Còn đủ 6 bài |
+| 2. Lọc bài | Bài nào bên "Không có" làm được lúc được lúc không? | 26, thêm tối đa 24 để thay bài | Còn đủ 6 bài |
 | 3. So sánh | Có like-senior thì tốt hơn không? | 48, thêm tối đa 48 | Theo quy tắc ở mục 7 |
 
 Không chạy giai đoạn sau khi giai đoạn trước chưa đạt.
@@ -80,10 +80,11 @@ Kết quả ghi vào `docs/eval-capabilities.md`, mỗi mục kèm lệnh để 
 | Bản sao plugin chỉ gồm `.claude-plugin/`, `hooks/`, `skills/` có chạy đủ hook và skill không? Agent có đọc được các file trong `references/` của nó không? | Thêm đúng file còn thiếu, không thêm `evals/`. Nếu bị từ chối đọc thì mở quyền cho riêng thư mục `plugin/`. Không mở được thì dừng, vì skill chạy thiếu nội dung |
 | Với `--permission-mode dontAsk`, guard trả `ask` thì lệnh có bị từ chối không? | Ghi trong báo cáo: guard không chặn được gì khi chạy headless. Không sửa guard để phục vụ đánh giá. Nếu câu trả lời là **có**, xem mục 5.4 |
 | Agent sửa file và chạy `node --test` được với danh sách công cụ đã cho phép không? | Chỉnh danh sách, giống nhau ở hai bên |
-| Ngoài `workspace/` và `plugin/`, các chỗ khác (repo like-senior, `~/.claude`) có bị chặn đọc không? | Dựa vào kiểm tra ở mục 5.3 để loại lần chạy |
+| Ngoài `workspace/` và `plugin/`, các chỗ khác (repo like-senior, `~/.claude`) có bị chặn đọc không? | Tìm cách chặn. Không chặn được thì dừng. `skill-discovery.md` của like-senior chỉ agent tới `~/.claude/skills`, nên nếu để hở rồi loại các lần chạy đọc nhầm, gần như chỉ bên "Có" bị loại và kết quả bị lệch |
 
 ### 4.2. Giai đoạn 1: kích hoạt
 
+- **Sửa trước khi bắt đầu:** bảng trong `orchestration.md` đòi phê duyệt mọi việc rủi ro cao trước khi thực hiện, còn `SKILL.md` và `approval-policy.md` chỉ đòi với L3/L4 và cho sửa code cục bộ trong phạm vi được giao. Sửa bảng cho khớp hai file kia. Để nguyên thì có thể tốn 48 phiên chỉ để đo lại mâu thuẫn này.
 - 18 prompt trên dự án mẫu. 12 prompt dùng để chỉnh (8 nên kích hoạt, 4 không nên), mỗi prompt chạy 2 lần. 6 prompt để riêng (4 nên, 2 không nên), chỉ chạy một lần ở cuối.
 - Prompt "không nên" phải gần giống việc thật, ví dụ giải thích một hàm trong dự án hay sửa một lỗi chính tả.
 - Không prompt nào nhắc tên like-senior, và không prompt nào trùng việc với các bài ở mục 6.1. Nếu trùng, sửa `description` theo prompt sẽ thành chỉnh skill cho đúng bài thi.
@@ -98,11 +99,11 @@ Kích hoạt chỉ là điều kiện để phép so có nghĩa. Nó không ph�
 
 ### 4.3. Giai đoạn 2: lọc bài
 
-- 8 bài ứng viên (mục 6.1), chỉ chạy bên "Không có", mỗi bài 3 lần.
+- Trước hết chạy một bài ở cả hai bên (2 phiên) để đặt trần chi phí mỗi phiên, ít nhất gấp 3 lần mức tốn của bên tốn hơn. Trần này dùng chung cho giai đoạn 2 và 3. Bài thất bại vì chạm trần không được tính là bài khó.
+- 8 bài ứng viên (mục 6.1), chỉ chạy bên "Không có", mỗi bài 3 lần (24 phiên).
 - Giữ bài thành công 1 hoặc 2 trong 3 lần. Thành công cả 3 là quá dễ. Thất bại cả 3 thì đọc trace xem đề hoặc test có sai không; giữ tối đa **một** bài như vậy, vì bài mà cả hai bên đều không làm nổi thì không cho thấy gì.
 - Xét theo đúng thứ tự trong bảng ở mục 6.1 và lấy 6 bài đầu tiên đủ điều kiện. Không chọn tay.
 - Thiếu bài thì làm khó, làm dễ hoặc viết bài mới, lọc lại tối đa một lượt. Vẫn thiếu thì dừng và báo bạn. Theo mô phỏng, khả năng đủ 6 bài ngay lượt đầu chỉ khoảng 35–50%, sau lượt thay là 80–90%.
-- Chạy thử một bài ở cả hai bên để đặt trần chi phí, ít nhất gấp 3 lần mức tốn của bên tốn hơn.
 - Sau bước này, đề bài, test ẩn, bộ skill, ngưỡng, trần chi phí và **commit của like-senior** được khoá, giữ nguyên hết giai đoạn 3 kể cả lượt chạy thêm.
 
 **Kết quả lọc không được dùng lại trong phép so.** Bài được giữ vì bên "Không có" vừa làm kém; dùng lại chính các lần đó sẽ làm like-senior trông tốt hơn thật. Giai đoạn 3 chạy mới cả hai bên.
@@ -145,7 +146,7 @@ Dùng ID model đầy đủ thay cho tên tắt `sonnet`, để model không đ�
 |---|---|
 | Lỗi mạng, hết quota, `claude` hỏng | Không tính, chạy lại |
 | Hết trần chi phí của phiên | Tính là thất bại; báo cáo ghi số lần theo từng bên, vì like-senior đọc thêm tài liệu nên dễ chạm trần hơn |
-| Trace cho thấy agent đọc được nội dung từ repo like-senior, `~/.claude`, hoặc thư mục của lần chạy khác | Không tính, báo cáo nêu rõ, chạy lại sau khi bịt lỗ |
+| Trace cho thấy agent đọc được nội dung từ repo like-senior, `~/.claude`, hoặc thư mục của lần chạy khác | Dừng cả giai đoạn, bịt lỗ, rồi chạy lại giai đoạn đó từ đầu. Không loại riêng từng lần chạy |
 
 Runner ghi mỗi lần chạy xong thành một dòng trong `runs.jsonl`. Bị ngắt giữa chừng thì chạy lại lệnh là tiếp tục, không làm lại phần đã xong. Điều này cần thiết vì quota dùng chung với việc hằng ngày của bạn.
 
@@ -265,6 +266,8 @@ Model claude-sonnet-5-5 · claude 2.1.332 · like-senior <commit> · seed 7
 | 3 | 48 | 5–14 |
 | 3, lượt thêm | 48 | 5–14 |
 
+Suôn sẻ thì khoảng 115 phiên. Tệ nhất, tính cả 2 lượt sửa ở giai đoạn 1, lượt thay bài và lượt chạy thêm, là khoảng 250 phiên, 17–56 USD quy đổi.
+
 - Runner có trần cho mỗi phiên và cho cả vòng, vượt là dừng.
 - Runner không đọc được quota gói. Bạn xem quota trước khi bắt đầu mỗi giai đoạn.
 - Mỗi giai đoạn là một lệnh riêng do người chạy. Không có gì tự chuyển sang giai đoạn sau.
@@ -288,7 +291,6 @@ Bản thiết kế 2026-11-27 giữ phần mô tả chi tiết cho các việc n
 | Bài được viết để like-senior thắng | Phần dễ bỏ sót luôn tìm được ở cả hai bên; bài khoá trước khi so |
 | Dự án mẫu nhỏ, không đại diện dự án lớn | Báo cáo ghi rõ giới hạn |
 | Bài lọc xong vẫn quá khó cho cả hai bên | Giữ tối đa một bài thất bại 3/3 |
-| Tài liệu like-senior tự mâu thuẫn: `orchestration.md` đòi duyệt mọi việc rủi ro cao trước khi làm, còn `approval-policy.md` cho sửa code cục bộ trong phạm vi được giao | Đo như đang có. Nếu số lần dừng để hỏi cao, đây là chỗ sửa đầu tiên |
 | `claude` tự cập nhật giữa giai đoạn 3 | Runner so phiên bản và dừng |
 
 ## 12. Để lại cho người xây

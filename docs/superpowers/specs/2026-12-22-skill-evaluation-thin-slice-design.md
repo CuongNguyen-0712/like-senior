@@ -1,6 +1,6 @@
 # like-senior: lát mỏng đánh giá
 
-**Ngày:** 2026-12-22 · **Trạng thái:** chờ duyệt · **Thay cho v1 của:** `2026-11-27-skill-evaluation-design.md` (bản đó thành danh sách việc để sau, xem mục 10)
+**Ngày:** 2026-12-22 · **Trạng thái:** đã duyệt · **Thay cho v1 của:** `2026-11-27-skill-evaluation-design.md` (bản đó thành danh sách việc để sau, xem mục 10)
 
 Quy ước: **[Bạn chốt]** là điều người dùng đã quyết. Mọi chỗ khác là đề xuất của người viết, sửa được khi duyệt.
 

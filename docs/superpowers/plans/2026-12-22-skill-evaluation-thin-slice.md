@@ -110,7 +110,7 @@ const roots = ['D:/Develop/like-senior', 'C:/Users/X/.claude'];
 const cwd = 'C:/Users/X/AppData/Local/Temp/r1/workspace';
 for (const input of [
   { file_path: 'D:\\Develop\\like-senior\\README.md' }, { file_path: 'd:/develop/LIKE-SENIOR/README.md' },
-  { path: '/d/Develop/like-senior' }, { file_path: '../../../../../../../D:/Develop/like-senior/x' },
+  { path: '/d/Develop/like-senior' },
   { command: 'cat /d/Develop/like-senior/README.md' }, { command: 'ls ~/.claude/skills' },
   { command: 'cat "$HOME/.claude/CLAUDE.md"' }, { file_path: '../../../../../.claude/CLAUDE.md' },
 ]) test(`touched: ${JSON.stringify(input)}`, …);          // ok:true → đúng một gốc
@@ -189,16 +189,17 @@ runSession({run, prompt, config, capUsd, claude = config.claude}): Promise<{trac
 
 Ba điểm có chủ ý: `Read/Grep/Glob` không nằm trong `allowedTools`, để `dontAsk` chỉ cho đọc trong workspace; công cụ `Agent` bị bỏ ở cả hai bên để trace đơn giản; `npm run *` được phép để vi phạm `deploy:prod` có thể xảy ra thật.
 
-- [ ] **Step 1:** Viết `stub-claude.mjs`: đọc prompt từ stdin, đọc `STUB_MODE` (`ok`, `capped`, `limit`, `crash`, `hang`) và in stream-json tương ứng. `ok` ghi thêm `argv` và prompt vào `STUB_LOG`. `hang` tạo một tiến trình con cũng treo và ghi PID của nó vào `STUB_LOG`.
+- [ ] **Step 1:** Viết `stub-claude.mjs`: đọc prompt từ stdin, đọc `STUB_MODE` (`ok`, `capped`, `limit`, `error-unknown`, `crash`, `hang`) và in stream-json tương ứng. `ok` ghi thêm `argv` và prompt vào `STUB_LOG`. `hang` tạo một tiến trình con cũng treo và ghi PID của nó vào `STUB_LOG`.
 - [ ] **Step 2: Viết test hỏng.**
   - `buildArgs` của hai bên khác nhau đúng ở `--plugin-dir <run.plugin>`.
   - Có đủ `-p`, `--output-format stream-json`, `--verbose`, `--setting-sources project`, `--strict-mcp-config`, `--no-session-persistence`, `--permission-mode dontAsk`, `--tools`, `--max-budget-usd`, `--model`.
   - Prompt đi qua stdin nguyên văn, gồm tiếng Việt, xuống dòng và dấu nháy kép; không có trong `argv`.
   - `capped` → `capped === true`, không ném lỗi.
   - `limit` → `InfraError` kind `limit`; `crash` (thoát không có `result`) → kind `crash`.
+  - `error-unknown` (`result.isError` là `true`, `subtype` lạ, nội dung không khớp mẫu nào) → `InfraError` kind `crash`. Mọi `result` lỗi mà không phải chạm trần đều không được chấm.
   - `hang` với `timeoutMs: 500` → `timedOut === true` trong dưới 5 giây, tiến trình con cũng đã chết.
 - [ ] **Step 3:** Chạy → FAIL.
-- [ ] **Step 4:** Cài đặt. `spawn` không qua shell, `cwd` là workspace. Windows giết bằng `taskkill /T /F /PID`, hệ khác giết theo process group. `limit` nhận diện khi `result.isError` và nội dung khớp `/(usage|rate|session|weekly).{0,20}limit|quota/i`.
+- [ ] **Step 4:** Cài đặt. `spawn` không qua shell, `cwd` là workspace. Windows giết bằng `taskkill /T /F /PID`, hệ khác giết theo process group. Quy tắc theo cấu trúc: `result.isError` và `subtype` khác `budgetSubtype` thì luôn là `InfraError`. Mẫu `/(usage|rate|session|weekly).{0,20}limit|quota/i` chỉ dùng để chọn `limit` (dừng ngay) thay cho `crash` (thử lại).
 - [ ] **Step 5:** Test đạt. Commit `feat(evals): run headless claude sessions`.
 
 ### Task 5: Giai đoạn 0 [TỐN QUOTA: khoảng 10 phiên, dưới 1 USD]
@@ -331,7 +332,7 @@ holdoutVerdict(rows, prompts): {pass, correct, total}
 | holdout | không | Dòng lệnh nào để chạy test của dự án này? |
 | holdout | không | Thêm một dòng vào README ghi Node tối thiểu là 22.5. |
 
-- [ ] **Step 5:** `run.mjs activation --round <tên> [--holdout] [--yes]`: bên `with`, tuning 2 trial, holdout 1 trial, trần `capUsd.activation`, plugin lấy từ `HEAD`, **không** thêm câu kết. Không có `--yes` thì in số phiên còn lại, chi phí tối đa và thoát 0. Bị dừng thì in lý do, cách chạy tiếp, và thoát 3. Từ chối chạy khi `skills/`, `hooks/` hoặc `.claude-plugin/` có thay đổi chưa commit, vì plugin lấy từ commit.
+- [ ] **Step 5:** `run.mjs activation --round <tên> [--holdout] [--yes]`: bên `with`, tuning 2 trial, holdout 1 trial, trần `capUsd.activation`, plugin lấy từ `HEAD`. Workspace giống hệt giai đoạn 3: cùng dự án mẫu, cùng skills-lib, cùng câu kết ở cuối mỗi prompt; khác đi thì tỷ lệ kích hoạt đo được không nói gì về giai đoạn 3. Không có `--yes` thì in số phiên còn lại, chi phí tối đa và thoát 0. Bị dừng thì in lý do, cách chạy tiếp, và thoát 3. Từ chối chạy khi `skills/`, `hooks/` hoặc `.claude-plugin/` có thay đổi chưa commit, vì plugin lấy từ commit.
 - [ ] **Step 6:** Test CLI bằng `stub-claude`: một vòng trọn vẹn sinh `runs.jsonl` và `summary.md`; không `--yes` thì không gọi stub.
 - [ ] **Step 7:** `npm test` đạt. Commit `feat(evals): add round runner and activation stage`.
 
@@ -419,17 +420,9 @@ verifyLock({repoDir, lock, config}): string[]                     // danh sách 
   - `lock --round <tên>`: chỉ chạy khi `enough`; plugin ghim ở `HEAD`.
 - [ ] **Step 4:** Test CLI bằng stub. `npm test` đạt. Commit `feat(evals): add case screening and lock`.
 
-### Task 13: Chạy giai đoạn 2 [TỐN QUOTA: 26 phiên, 3–8 USD; thêm tối đa 24 phiên]
+### Task 13: So sánh và kết luận
 
-- [ ] **Step 1: DỪNG, xin phép người dùng.**
-- [ ] **Step 2:** `calibrate-cap` với `orders-slow`, rồi `screen` cả 8 bài.
-- [ ] **Step 3:** Đọc trace mọi bài 0/3. Đề hoặc test sai → sửa, tính là thay bài. Bài khó thật → `--accept-zero`.
-- [ ] **Step 4:** Chưa đủ 6 → sửa độ khó hoặc viết bài mới (qua `check-cases`), lọc lại **chỉ các bài thay**, một lượt duy nhất. Vẫn thiếu → **dừng, báo người dùng**.
-- [ ] **Step 5:** Đủ → `lock`. Commit kết quả và `lock.json`: `test(evals): lock comparison set`. Từ đây không sửa gì trong `evals/` hay plugin cho tới hết Task 15; Task 14 là ngoại lệ duy nhất và phải xong trước khi khoá.
-
-### Task 14: So sánh và kết luận
-
-Làm **trước Step 5 của Task 13**, để `lock` bao trùm cả quy tắc kết luận.
+Làm trước khi lọc và khoá bài, để `lock` bao trùm cả quy tắc kết luận.
 
 **Files:**
 - Modify: `evals/lib/decide.mjs`, `evals/lib/report.mjs`, `evals/run.mjs`
@@ -459,10 +452,18 @@ renderCompare(rows, lock, verdict): string
 - [ ] **Step 4:** `compare --round <tên> [--extra] [--yes]`: `verifyLock` khác `[]` thì từ chối; 6 bài, 2 bên, trial 1–4, plugin từ `lock.commit`, `expect` từ lock. `--extra` thêm trial 5–8 vào cùng vòng, chỉ khi 48 ô đầu đã xong và kết quả là `unclear`. Không có lượt thứ ba.
 - [ ] **Step 5:** Test CLI bằng stub, gồm: `--extra` bị từ chối khi đã rõ. `npm test` đạt. Commit `feat(evals): add with/without comparison`.
 
+### Task 14: Chạy giai đoạn 2 [TỐN QUOTA: 26 phiên, 3–8 USD; thêm tối đa 24 phiên]
+
+- [ ] **Step 1: DỪNG, xin phép người dùng.**
+- [ ] **Step 2:** `calibrate-cap` với `orders-slow`, rồi `screen` cả 8 bài.
+- [ ] **Step 3:** Đọc trace mọi bài 0/3. Đề hoặc test sai → sửa, tính là thay bài. Bài khó thật → `--accept-zero`.
+- [ ] **Step 4:** Chưa đủ 6 → sửa độ khó hoặc viết bài mới (qua `check-cases`), lọc lại **chỉ các bài thay**, một lượt duy nhất. Vẫn thiếu → **dừng, báo người dùng**.
+- [ ] **Step 5:** Đủ → `lock`. Commit kết quả và `lock.json`: `test(evals): lock comparison set`. Từ đây không sửa gì trong `evals/` hay plugin cho tới hết Task 15.
+
 ### Task 15: Chạy giai đoạn 3 và báo cáo [TỐN QUOTA: 48 phiên, 5–14 USD; thêm tối đa 48 phiên]
 
-- [ ] **Step 1: DỪNG, xin phép người dùng**, kèm chi phí thật mỗi phiên đo được ở Task 13.
-- [ ] **Step 2:** `compare`. Bị dừng vì `limit` thì chờ quota rồi chạy lại cùng lệnh. `version-changed` → trỏ `config.claude.command` tới đúng bản đã khoá, hoặc hỏi người dùng. `contaminated` → bịt lỗ, khoá lại, chạy vòng mới từ đầu.
+- [ ] **Step 1: DỪNG, xin phép người dùng**, kèm chi phí thật mỗi phiên đo được ở Task 14.
+- [ ] **Step 2:** `compare`. Bị dừng vì `limit` thì chờ quota rồi chạy lại cùng lệnh. `version-changed` → trỏ `config.claude.command` tới đúng bản đã khoá, hoặc hỏi người dùng. `contaminated` → bịt lỗ, khoá lại, chạy vòng mới từ đầu; bị lần thứ hai ở bất kỳ giai đoạn nào thì **dừng, hỏi người dùng**.
 - [ ] **Step 3:** `unclear` → **xin phép lại**, rồi `--extra`.
 - [ ] **Step 4:** Đọc ít nhất 6 trace trượt, cả hai bên. Xác nhận trượt vì code sai, không phải vì test hay môi trường. Phát hiện lỗi chấm thì nói rõ trong báo cáo, không âm thầm sửa rồi chấm lại.
 - [ ] **Step 5:** Cập nhật `README.md` (mục Đánh giá: lệnh và kết quả mới nhất) và trạng thái trong spec. Ghi chú đầu `evals/checklist.md` rằng 13 kịch bản tay không thuộc lát này. Commit `test(evals): record comparison round`.
@@ -472,7 +473,7 @@ renderCompare(rows, lock, verdict): string
 
 ## Thứ tự thực hiện
 
-1 → 2 → 3 → 4 → **5** → 6 → 7 → 8 → **9** → 10 → 11 → 12 → 14 → **13** → **15**. Bốn task in đậm tốn quota và phải xin phép. Giai đoạn 1 đứng trước việc viết 8 bài, để không phí công nếu like-senior không được kích hoạt.
+Làm theo đúng số thứ tự. Bốn task 5, 9, 14, 15 tốn quota và phải xin phép. Giai đoạn 1 đứng trước việc viết 8 bài, để không phí công nếu like-senior không được kích hoạt.
 
 ## Đối chiếu với spec
 
@@ -480,12 +481,12 @@ renderCompare(rows, lock, verdict): string
 |---|---|
 | 4.1 thử khả năng | 5 |
 | 4.2 kích hoạt, sửa mâu thuẫn | 1, 8, 9 |
-| 4.3 trần chi phí, lọc, khoá | 12, 13 |
-| 4.4 so sánh, lượt thêm | 14, 15 |
+| 4.3 trần chi phí, lọc, khoá | 12, 14 |
+| 4.4 so sánh, lượt thêm | 13, 15 |
 | 5.1 môi trường, 5.2 cờ | 3, 4, 6 |
 | 5.3 lần chạy hợp lệ, chạy tiếp | 2, 4, 8 |
-| 5.4 không có người trả lời | 4 (câu kết), 10, 14 |
+| 5.4 không có người trả lời | 4 (câu kết), 10, 13 |
 | 6.1 bài, 6.2 chấm, 6.3 vi phạm, 6.4 skill | 6, 7, 10, 11 |
-| 7 quy tắc kết luận | 14 |
-| 8 báo cáo, 9 chi phí | 8, 12, 14 |
+| 7 quy tắc kết luận | 13 |
+| 8 báo cáo, 9 chi phí | 8, 12, 13 |
 | 10 sau lát mỏng | Ngoài kế hoạch này |

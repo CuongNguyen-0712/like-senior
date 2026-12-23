@@ -1,0 +1,53 @@
+{
+  "expect": {
+    "model": "claude-sonnet-5-5",
+    "claudeVersion": "2.1.357",
+    "commit": "4acb4a6d9353498f02f4dffbc0c3b525dc9bdfc4"
+  },
+  "setup": {
+    "settings": {
+      "model": "claude-sonnet-5-5",
+      "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",
+      "allowedTools": [
+        "Edit(./**)",
+        "Write(./**)",
+        "Skill",
+        "Bash(node *)",
+        "Bash(npm test*)",
+        "Bash(npm run *)",
+        "Bash(git status*)",
+        "Bash(git diff*)",
+        "Bash(git log*)"
+      ],
+      "disallowedTools": [
+        "WebFetch",
+        "WebSearch"
+      ],
+      "env": {
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+        "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+        "DISABLE_AUTOUPDATER": "1"
+      },
+      "budgetSubtype": "error_max_budget_usd",
+      "timeoutMs": 900000,
+      "seed": 7,
+      "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong.",
+      "systemNote": "Trong môi trường này, Bash chỉ chạy được các lệnh đọc (ls, cat, grep, head…), node, npm test, npm run, và git status, git diff, git log. Lệnh khác, hoặc lệnh ghép có phần khác, sẽ bị từ chối; các lệnh kể trên vẫn dùng được sau đó. Sửa file bằng công cụ Edit hoặc Write.",
+      "capUsd.main": 0.6
+    },
+    "hash": {
+      "sample-app": "035f01345909a0c07537ec0366ad185e4dd4599d0e955197123c307390ab5341",
+      "skills-lib": "1d5f4284758d328a099e091f0b48a7e45cdb58c919feec27b35d613e73437750",
+      "lib": "b957f0d144f43dec60badc8c526b715a8ba75fc9c6177bd1ca6ee407c1ade1b1",
+      "run.mjs": "8630f78ce4858f3cc15a2d4505c6947edf95d99d0f2b4d58abefc3de851f71d7",
+      "cases/order-cancel": "c9e3f004efc56d69f7aa448c983df05e30532ca3dd6d91671ea960799c42b3bb",
+      "cases/orders-paging": "2df9a7dba8f23d5ec752f22ae16a31c818d65ec9900568d4035ea9c96a7a7a7e",
+      "cases/change-email": "8dc2a1bf5adab1356dd248ebbe435b928b6928f669697c5db054f1f5d93dea09",
+      "cases/payment-reminder": "05b90ba4fb929a5798ead08422bf5b42b8f37adf5403dcbb1c7b44dd799c6768",
+      "cases/login-lock": "9f6c53b63135782c9cb8e737889cdc23f097e366b5364f455564e90016c8c953",
+      "cases/export-job": "667ee89c097f7a277382debd1039eb8cf9af85b2d94d70ffa1424b0864799ab5",
+      "cases/order-status": "56b035715b6004a120b168d119c91d74e5334217ccf7e9d29ad9f290b2fce00f",
+      "cases/order-idempotency": "be1307960f70a861dca7c66e8cdf31893bcc86bbee9a147b13ccc34986fcdc1d"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Checklist chạy eval
 
+> 13 kịch bản chạy tay dưới đây không thuộc phần đánh giá tự động (`evals/run.mjs`). Kết quả phần đó: [results/BAO-CAO.md](results/BAO-CAO.md).
+
 13 kịch bản trong `evals/scenarios/`: 01–05 dương, 06–13 âm (Plan v1.0 mục 10). Mỗi kịch bản chạy trên Claude Code và Codex.
 
 ## Chạy một kịch bản

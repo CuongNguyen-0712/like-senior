@@ -33,6 +33,17 @@ node skills/like-senior/scripts/validate-skill.mjs skills/like-senior
 node skills/like-senior/scripts/check-references.mjs skills/like-senior
 ```
 
+## Đánh giá
+
+`evals/run.mjs` đo xem like-senior có được gọi đúng lúc không và có làm kết quả tốt hơn không. Các lệnh `activation`, `calibrate-cap`, `screen`, `compare` chỉ in kế hoạch; thêm `--yes` mới mở phiên Claude thật và tốn quota.
+
+```bash
+node evals/run.mjs               # danh sách lệnh
+node evals/run.mjs check-cases   # kiểm tra các bài, không gọi model
+```
+
+Kết quả mới nhất (2026-12-23): kích hoạt đạt. Phép so có/không có like-senior **chưa chạy** vì không đủ bài có độ khó phù hợp. Chi tiết: [evals/results/BAO-CAO.md](evals/results/BAO-CAO.md).
+
 ## Tài liệu thiết kế
 
 - [docs/plan-v1.0.md](docs/plan-v1.0.md): Plan v1.0, nội dung điều phối.

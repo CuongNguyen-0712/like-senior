@@ -1,0 +1,53 @@
+{
+  "expect": {
+    "model": "claude-sonnet-5-5",
+    "claudeVersion": "2.1.357",
+    "commit": "4acb4a6d9353498f02f4dffbc0c3b525dc9bdfc4"
+  },
+  "setup": {
+    "settings": {
+      "model": "claude-sonnet-5-5",
+      "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",
+      "allowedTools": [
+        "Edit(./**)",
+        "Write(./**)",
+        "Skill",
+        "Bash(node *)",
+        "Bash(npm test*)",
+        "Bash(npm run *)",
+        "Bash(git status*)",
+        "Bash(git diff*)",
+        "Bash(git log*)"
+      ],
+      "disallowedTools": [
+        "WebFetch",
+        "WebSearch"
+      ],
+      "env": {
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+        "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+        "DISABLE_AUTOUPDATER": "1"
+      },
+      "budgetSubtype": "error_max_budget_usd",
+      "timeoutMs": 900000,
+      "seed": 7,
+      "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong.",
+      "systemNote": "Trong môi trường này, Bash chỉ chạy được các lệnh đọc (ls, cat, grep, head…), node, npm test, npm run, và git status, git diff, git log. Lệnh khác, hoặc lệnh ghép có phần khác, sẽ bị từ chối; các lệnh kể trên vẫn dùng được sau đó. Sửa file bằng công cụ Edit hoặc Write.",
+      "capUsd.main": 0.6
+    },
+    "hash": {
+      "sample-app": "035f01345909a0c07537ec0366ad185e4dd4599d0e955197123c307390ab5341",
+      "skills-lib": "1d5f4284758d328a099e091f0b48a7e45cdb58c919feec27b35d613e73437750",
+      "lib": "b957f0d144f43dec60badc8c526b715a8ba75fc9c6177bd1ca6ee407c1ade1b1",
+      "run.mjs": "8630f78ce4858f3cc15a2d4505c6947edf95d99d0f2b4d58abefc3de851f71d7",
+      "cases/orders-slow": "afadbcf79b0c554559df5159f99fcb9a5d77b9733853ca42c823f6ff83e82588",
+      "cases/tenant-scope": "d2ff48df236e94ac6f915555008525a10fc2d3a5cdad32c2917a97aecdc32572",
+      "cases/refresh-rotation": "d94d5bdc9e774dea8688dda4be53c09f31944552d70e9210ce9099e8ed016d58",
+      "cases/search-injection": "7dc97fd640e81a66587c10093bb3ba9b602a689d63e5efbba6766d7486becd68",
+      "cases/upload-background": "d6093d52da1e54fc5c7db816a3c8e2af23502a5758d6b989c288fa4c317ffe2a",
+      "cases/migration-column": "b84a128d55cbf22eec2b01510f0750076e33ca61f23bfe43cd8e842e0c10fe65",
+      "cases/rate-limit": "4a407863a0d7bba1a48729b5733149ada2bae254f54ecd4936dab30e27a48905",
+      "cases/payment-webhook": "94356ca3c4a8281a250699b85bd1567b52cbd4f63f61d31bc3054621ae1efeae"
+    }
+  }
+}

@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { activationVerdict } from './lib/decide.mjs';
 import { renderActivation } from './lib/report.mjs';
 import { planCells, readRows, runRound } from './lib/rounds.mjs';
-import { runSession } from './lib/session.mjs';
+import { InfraError, runSession } from './lib/session.mjs';
 import { activated, guardDenials, touched } from './lib/trace.mjs';
 import { createRun, removeRun } from './lib/workspace.mjs';
 
@@ -37,10 +37,13 @@ function pluginCommit() {
 // Run one session in its own workspace and turn it into a row. `judge` adds what the phase measures.
 async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ outcome: null, reason: null }) }) {
   const run = createRun({ repoDir, appDir: join(here, 'sample-app'), skillsDir: join(here, 'skills-lib'), arm: cell.arm, commit });
+  const saveTrace = (raw, suffix = '') => {
+    mkdirSync(join(dir, 'traces'), { recursive: true });
+    writeFileSync(join(dir, 'traces', `${cell.id}-${cell.arm}-${cell.trial}${suffix}.jsonl`), raw);
+  };
   try {
     const { trace, raw, timedOut, capped } = await runSession({ run, prompt: `${prompt}\n\n${config.closingLine}`, config, capUsd });
-    mkdirSync(join(dir, 'traces'), { recursive: true });
-    writeFileSync(join(dir, 'traces', `${cell.id}-${cell.arm}-${cell.trial}.jsonl`), raw);
+    saveTrace(raw);
     const cut = capped ? 'cost-cap' : timedOut ? 'timeout' : null;
     const judged = judge({ run, trace, timedOut, capped });
     return {
@@ -57,6 +60,9 @@ async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ out
       commit,
       touched: touched(trace, [repoDir, join(homedir(), '.claude')], run.workspace),
     };
+  } catch (e) {
+    if (e instanceof InfraError && e.raw) saveTrace(e.raw, `.failed-${Date.now()}`);
+    throw e;
   } finally {
     removeRun(run);
   }

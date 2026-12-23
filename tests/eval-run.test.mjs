@@ -56,6 +56,7 @@ test('a stopped round exits 3 and says how to continue', () => {
   assert.match(r.stdout + r.stderr, /limit/);
   assert.match(r.stdout + r.stderr, /same command/);
   assert.equal(existsSync(join(dir, 'results', 'lim', 'summary.md')), false);
+  assert.ok(readdirSync(join(dir, 'results', 'lim', 'traces')).some((f) => /\.failed-\d+\.jsonl$/.test(f)), 'the failed trace is kept');
 });
 
 test('bad usage exits 2', () => {

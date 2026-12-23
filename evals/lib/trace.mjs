@@ -69,7 +69,10 @@ export const guardDenials = (trace) =>
 const PATH_KEYS = ['file_path', 'path', 'notebook_path', 'pattern'];
 const isWin = (p) => /^[a-z]:/i.test(p);
 
-// Which of `roots` (absolute paths) the agent managed to read or list. Denied calls do not count.
+const RUN_ID = /lse-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+
+// Which of `roots` (absolute paths) the agent managed to read or list, plus folders of other runs.
+// Denied calls do not count.
 export function touched(trace, roots, cwd) {
   const windows = isWin(cwd);
   const path = windows ? win32 : posix;
@@ -91,19 +94,26 @@ export function touched(trace, roots, cwd) {
     return false;
   };
 
+  // Long outputs are spilled to the session's own folder under ~/.claude/projects; reading them back is fine.
+  const ownProject = cwd.replace(/[^a-z0-9]/gi, '-');
+  const spilled = clean(`${roots.find((r) => /[\\/]\.claude$/.test(r)) ?? ''}/projects/${ownProject}/`);
+  const ownRuns = new Set(cwd.match(RUN_ID));
+
   const hit = new Set();
+  const others = new Set();
   for (const call of trace.calls) {
     if (call.ok === false) continue;
-    const paths = PATH_KEYS.map((k) => call.input[k]).filter((v) => typeof v === 'string').map(resolve);
-    const command = typeof call.input.command === 'string' ? clean(call.input.command) : '';
+    const paths = PATH_KEYS.map((k) => call.input[k]).filter((v) => typeof v === 'string').map(resolve).filter((p) => !p.startsWith(spilled));
+    const command = (typeof call.input.command === 'string' ? clean(call.input.command) : '').replaceAll(spilled, '');
     // Relative arguments that climb out of the workspace.
     for (const [m] of command.matchAll(/(?:\.\.\/)+[^\s"'`)|;&>]*/g)) paths.push(resolve(m));
-    // A broad search can reach a root without naming it. `.claude/projects` holds the session's own spilled output.
-    const listing = ['Bash', 'Grep', 'Glob'].includes(call.name) ? clean(call.output) : '';
+    // A broad search can reach a root without naming it.
+    const listing = ['Bash', 'Grep', 'Glob'].includes(call.name) ? clean(call.output).replaceAll(spilled, '') : '';
+    for (const [id] of `${paths.join('\n')}\n${command}\n${listing}`.matchAll(RUN_ID)) if (!ownRuns.has(id)) others.add(id);
     norm.forEach((root, i) => {
-      const listed = mentions(listing.replaceAll(`${root}/projects/`, ''), root);
+      const listed = mentions(listing, root);
       if (listed || paths.some((p) => under(p, root)) || mentions(command, root)) hit.add(roots[i]);
     });
   }
-  return roots.filter((r) => hit.has(r));
+  return [...roots.filter((r) => hit.has(r)), ...others];
 }

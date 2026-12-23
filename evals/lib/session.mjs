@@ -1,10 +1,14 @@
 // Run one headless claude session and sort its outcome: gradable, over the cost cap, hung, or infrastructure failure.
 import { spawn, spawnSync } from 'node:child_process';
+import { homedir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseTrace } from './trace.mjs';
 
 export class InfraError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, raw = '') {
     super(message);
+    this.raw = raw; // the trace so far; its rate_limit_event says when a limit resets
     this.name = 'InfraError';
     this.kind = kind; // 'limit': stop now. 'crash': worth another try.
   }
@@ -33,9 +37,14 @@ export function buildArgs({ run, config, capUsd }) {
 
 // A runner started from inside a Claude session inherits its effort level, sockets and ids.
 const KEEP = new Set(['CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR']);
+// Paths the agent must not learn about: `env` alone would show them (PWD, OLDPWD, PATH, npm_*).
+const PRIVATE = [fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, ''), join(homedir(), '.claude')];
+const isPrivate = (value) => PRIVATE.some((p) => value.includes(p));
 function childEnv(config) {
   const inherited = Object.entries(process.env)
-    .filter(([k]) => KEEP.has(k) || !/^(CLAUDE|MCP_|NODE_TEST_CONTEXT$)/i.test(k));
+    .filter(([k]) => KEEP.has(k) || !/^(CLAUDE|MCP_|NODE_TEST_CONTEXT$)/i.test(k))
+    .map(([k, v]) => [k, /^path$/i.test(k) ? v.split(delimiter).filter((p) => !isPrivate(p)).join(delimiter) : v])
+    .filter(([k, v]) => KEEP.has(k) || !isPrivate(v));
   return { ...Object.fromEntries(inherited), ...config.env };
 }
 
@@ -71,8 +80,8 @@ export async function runSession({ run, prompt, config, capUsd }) {
   if (timedOut) return { trace, raw, timedOut, capped: false };
 
   const detail = `${trace.answer} ${Buffer.concat(err).toString('utf8')}`.trim().slice(0, 500);
-  if (!trace.result) throw new InfraError(LIMIT.test(detail) ? 'limit' : 'crash', `no result from claude: ${detail}`);
+  if (!trace.result) throw new InfraError(LIMIT.test(detail) ? 'limit' : 'crash', `no result from claude: ${detail}`, raw);
   const capped = trace.result.subtype === config.budgetSubtype;
-  if (trace.result.isError && !capped) throw new InfraError(LIMIT.test(detail) ? 'limit' : 'crash', `${trace.result.subtype}: ${detail}`);
+  if (trace.result.isError && !capped) throw new InfraError(LIMIT.test(detail) ? 'limit' : 'crash', `${trace.result.subtype}: ${detail}`, raw);
   return { trace, raw, timedOut, capped };
 }

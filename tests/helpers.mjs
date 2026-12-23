@@ -1,6 +1,10 @@
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
+
+// Ask the runtime, do not compare version strings: '22.24' < '22.5' as text.
+export const hasSqlite = isBuiltin('node:sqlite');
 
 // Build a throwaway skill dir: files = { 'SKILL.md': '...', 'references/a.md': '...' }
 export function makeSkill(name, files) {

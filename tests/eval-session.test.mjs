@@ -1,8 +1,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InfraError, buildArgs, runSession } from '../evals/lib/session.mjs';
 
@@ -77,6 +77,22 @@ test('settings of an enclosing Claude session do not leak in, credentials do', a
   }
 });
 
+test('the session environment does not point at the repo or at ~/.claude', async () => {
+  const repo = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
+  const userClaude = join(homedir(), '.claude');
+  const extra = { OLDPWD: repo, SOME_TOOL_ROOT: join(repo, 'evals'), PATH: [join(userClaude, 'bin'), process.env.PATH, join(repo, 'node_modules', '.bin')].join(delimiter) };
+  const saved = Object.fromEntries(Object.keys(extra).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, extra);
+  try {
+    const { seen } = await session('ok');
+    for (const [k, v] of Object.entries(seen.env)) assert.ok(!v.includes(repo) && !v.includes(userClaude), k);
+    assert.ok(seen.env.PATH.length > 0);
+    assert.equal(seen.env.HOME, process.env.HOME);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
+});
+
 test('hitting the cost cap is a result, not an error', async () => {
   const { value } = await session('capped');
   assert.equal(value.capped, true);
@@ -87,6 +103,7 @@ for (const [mode, kind] of [['limit', 'limit'], ['error-unknown', 'crash'], ['cr
     const { error } = await session(mode);
     assert.ok(error instanceof InfraError, String(error));
     assert.equal(error.kind, kind);
+    assert.match(error.raw, /"subtype":"init"/, 'the trace is kept: it says when the limit resets');
   });
 }
 

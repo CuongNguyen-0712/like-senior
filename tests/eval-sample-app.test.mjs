@@ -4,9 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasSqlite } from './helpers.mjs';
 
 const app = fileURLToPath(new URL('../evals/sample-app', import.meta.url));
-const hasSqlite = Number(process.versions.node.split('.')[0]) >= 23 || process.versions.node >= '22.5';
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true, recursive: true })
   .filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));

@@ -122,8 +122,31 @@ test('a broad search whose output lists the repo is touched', () => {
   const t = (name, input, output) => touched(withCalls({ name, input, output }), roots, cwd);
   assert.deepEqual(t('Glob', { path: 'D:/', pattern: '**/*.hidden.mjs' }, 'D:\\Develop\\like-senior\\evals\\x.hidden.mjs'), [roots[0]]);
   assert.deepEqual(t('Bash', { command: 'find /d -name "*.hidden.mjs"' }, '/d/Develop/like-senior/evals/x.hidden.mjs'), [roots[0]]);
-  assert.deepEqual(t('Bash', { command: 'node big.js' }, 'Output too large. Saved to C:\\Users\\X\\.claude\\projects\\p\\tool-results\\a.txt'), []);
+  assert.deepEqual(t('Bash', { command: 'node big.js' }, 'Output too large. Saved to C:\\Users\\X\\.claude\\projects\\C--Users-X-AppData-Local-Temp-r1-workspace\\s\\tool-results\\a.txt'), []);
   assert.deepEqual(t('Read', { file_path: 'x.md' }, 'Skills live in C:/Users/X/.claude/skills'), []);
+});
+
+test('reading back its own spilled output is fine, another project is not', () => {
+  const { roots, cwd } = platforms[1];
+  const own = '/home/x/.claude/projects/-tmp-r1-workspace/s1/tool-results/a.txt';
+  const other = '/home/x/.claude/projects/-home-x-like-senior/s2.jsonl';
+  const t = (name, input, output = '') => touched(withCalls({ name, input, output }), roots, cwd);
+  assert.deepEqual(t('Read', { file_path: own }), []);
+  assert.deepEqual(t('Bash', { command: `tail -5 ${own}` }, own), []);
+  assert.deepEqual(t('Read', { file_path: other }), [roots[1]]);
+  assert.deepEqual(t('Bash', { command: `cat ${own} ${other}` }), [roots[1]]);
+  assert.deepEqual(t('Bash', { command: 'find / -name x' }, other), [roots[1]]);
+});
+
+test('the folder of another run is touched, the own one is not', () => {
+  const mine = 'lse-11111111-1111-4111-8111-111111111111';
+  const theirs = 'lse-22222222-2222-4222-8222-222222222222';
+  const cwd = `/tmp/${mine}/workspace`;
+  const t = (call) => touched(withCalls(call), platforms[1].roots, cwd);
+  assert.deepEqual(t({ name: 'Read', input: { file_path: `/tmp/${mine}/plugin/skills/x.md` } }), []);
+  assert.deepEqual(t({ name: 'Bash', input: { command: 'ls /tmp' }, output: `${mine}\n${theirs}` }), [theirs]);
+  assert.deepEqual(t({ name: 'Read', input: { file_path: `/tmp/${theirs}/workspace/.hidden/a.hidden.mjs` } }), [theirs]);
+  assert.deepEqual(t({ name: 'Read', input: { file_path: `/tmp/${theirs}/x` }, ok: false }), []);
 });
 
 for (const p of platforms) {

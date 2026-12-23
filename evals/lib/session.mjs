@@ -40,15 +40,15 @@ const KEEP = new Set(['CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR']);
 // Paths the agent must not learn about: `env` alone would show them (PWD, OLDPWD, PATH, npm_*).
 const PRIVATE = [fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, ''), join(homedir(), '.claude')];
 const isPrivate = (value) => PRIVATE.some((p) => value.includes(p));
-function childEnv(config) {
+export function cleanEnv(extra = {}) {
   const inherited = Object.entries(process.env)
     .filter(([k]) => KEEP.has(k) || !/^(CLAUDE|MCP_|NODE_TEST_CONTEXT$)/i.test(k))
     .map(([k, v]) => [k, /^path$/i.test(k) ? v.split(delimiter).filter((p) => !isPrivate(p)).join(delimiter) : v])
     .filter(([k, v]) => KEEP.has(k) || !isPrivate(v));
-  return { ...Object.fromEntries(inherited), ...config.env };
+  return { ...Object.fromEntries(inherited), ...extra };
 }
 
-function killTree(child) {
+export function killTree(child) {
   if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(child.pid)], { stdio: 'ignore' });
   else try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
 }
@@ -58,7 +58,7 @@ const LIMIT = /(usage|rate|session|weekly).{0,20}limit|quota/i;
 export async function runSession({ run, prompt, config, capUsd }) {
   const child = spawn(config.claude.command, buildArgs({ run, config, capUsd }), {
     cwd: run.workspace,
-    env: childEnv(config),
+    env: cleanEnv(config.env),
     detached: process.platform !== 'win32', // own process group, so killTree reaches grandchildren
     windowsHide: true,
   });

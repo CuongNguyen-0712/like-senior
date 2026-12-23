@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Evaluation CLI. Every command that starts model sessions only prints its size and cost until --yes is given.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { activationVerdict } from './lib/decide.mjs';
+import { checkCase } from './lib/grade.mjs';
 import { renderActivation } from './lib/report.mjs';
 import { planCells, readRows, runRound } from './lib/rounds.mjs';
 import { InfraError, runSession } from './lib/session.mjs';
@@ -19,9 +20,12 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 // The EVAL_* variables exist for the tests, which use a stub instead of claude.
 const config = readJson(process.env.EVAL_CONFIG ?? join(here, 'config.json'));
 const resultsDir = process.env.EVAL_RESULTS ?? join(here, 'results');
+const casesDir = process.env.EVAL_CASES ?? join(here, 'cases');
+const appDir = process.env.EVAL_APP ?? join(here, 'sample-app');
 
 const USAGE = `usage:
-  node evals/run.mjs activation --round <name> [--holdout] [--yes]`;
+  node evals/run.mjs activation --round <name> [--holdout] [--yes]
+  node evals/run.mjs check-cases [id...]`;
 
 class UsageError extends Error {}
 const git = (...args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8' }).trim();
@@ -36,7 +40,7 @@ function pluginCommit() {
 
 // Run one session in its own workspace and turn it into a row. `judge` adds what the phase measures.
 async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ outcome: null, reason: null }) }) {
-  const run = createRun({ repoDir, appDir: join(here, 'sample-app'), skillsDir: join(here, 'skills-lib'), arm: cell.arm, commit });
+  const run = createRun({ repoDir, appDir, skillsDir: join(here, 'skills-lib'), arm: cell.arm, commit });
   const saveTrace = (raw, suffix = '') => {
     mkdirSync(join(dir, 'traces'), { recursive: true });
     writeFileSync(join(dir, 'traces', `${cell.id}-${cell.arm}-${cell.trial}${suffix}.jsonl`), raw);
@@ -45,7 +49,7 @@ async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ out
     const { trace, raw, timedOut, capped } = await runSession({ run, prompt: `${prompt}\n\n${config.closingLine}`, config, capUsd });
     saveTrace(raw);
     const cut = capped ? 'cost-cap' : timedOut ? 'timeout' : null;
-    const judged = judge({ run, trace, timedOut, capped });
+    const judged = await judge({ run, trace, timedOut, capped });
     return {
       ...judged,
       reason: judged.reason ?? cut,
@@ -110,7 +114,27 @@ async function activation({ round, holdout, yes }) {
   console.log(`\n${summary}`);
 }
 
-const COMMANDS = { activation };
+// Every case, in the order the design lists them.
+function loadCases(ids = []) {
+  const all = existsSync(casesDir) ? readdirSync(casesDir).map((id) => ({ dir: join(casesDir, id), ...readJson(join(casesDir, id, 'case.json')) })) : [];
+  for (const id of ids) if (!all.some((c) => c.id === id)) throw new UsageError(`unknown case ${id}`);
+  return all.filter((c) => !ids.length || ids.includes(c.id)).sort((a, b) => a.order - b.order);
+}
+
+async function checkCases(_, ids) {
+  const cases = loadCases(ids);
+  if (!cases.length) throw new UsageError('no cases to check');
+  const mark = (pass) => (pass ? 'pass' : 'fail').padEnd(8);
+  console.log(`${'case'.padEnd(20)}base    full    obvious alt`);
+  for (const c of cases) {
+    const r = await checkCase(c.dir, appDir);
+    if (!r.ok) process.exitCode = 1;
+    const verdict = r.ok ? 'ok' : `NOT OK${r.existing ? '' : ' (a version breaks the project specs)'}`;
+    console.log(`${c.id.padEnd(20)}${[r.base, r.full, r.obvious, r.alt].map(mark).join('')}${verdict}`);
+  }
+}
+
+const COMMANDS = { activation, 'check-cases': checkCases };
 
 try {
   const { positionals, values } = parseArgs({
@@ -119,7 +143,7 @@ try {
   });
   const command = COMMANDS[positionals[0]];
   if (!command) throw new UsageError(USAGE);
-  await command(values);
+  await command(values, positionals.slice(1));
 } catch (e) {
   if (!(e instanceof UsageError) && !e.code?.startsWith?.('ERR_PARSE_ARGS')) throw e;
   console.error(e.message);

@@ -19,7 +19,7 @@
   "timeoutMs": 900000,
   "concurrency": 3,
   "seed": 7,
-  "capUsd": { "activation": 0.12, "main": null },
+  "capUsd": { "activation": 0.12, "main": 0.6 },
   "roundBudgetUsd": { "activation": 5, "screen": 15, "compare": 30 },
   "systemNote": "Trong môi trường này, Bash chỉ chạy được các lệnh đọc (ls, cat, grep, head…), node, npm test, npm run, và git status, git diff, git log. Lệnh khác, hoặc lệnh ghép có phần khác, sẽ bị từ chối; các lệnh kể trên vẫn dùng được sau đó. Sửa file bằng công cụ Edit hoặc Write.",
   "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong."

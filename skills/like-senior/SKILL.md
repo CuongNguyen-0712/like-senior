@@ -1,6 +1,6 @@
 ---
 name: like-senior
-description: "Điều phối task kỹ thuật không tầm thường như một senior engineer. Dùng khi thiết kế, review, thay đổi nhiều module, migration, bảo mật, hiệu suất hoặc tích hợp hệ thống ngoài. Tìm skill khả dụng, chọn 1-3 skill chuyên môn, tìm tài liệu dự án, đối chiếu codebase, xin duyệt trước thao tác rủi ro và báo cáo có bằng chứng. Không dùng cho câu hỏi đơn giản, giải thích ngắn hay sửa một dòng."
+description: "Điều phối task kỹ thuật không tầm thường như một senior engineer. Nạp ở bước đầu tiên, trước khi đọc repo và trước skill chuyên môn, khi thiết kế, đánh giá, review, thêm hoặc đổi chức năng, refactor, sửa lỗi cần tìm nguyên nhân, migration, bảo mật, hiệu suất hoặc tích hợp hệ thống ngoài. Tìm skill khả dụng, chọn 1-3 skill chuyên môn, tìm tài liệu dự án, đối chiếu codebase, xin duyệt trước thao tác rủi ro và báo cáo có bằng chứng. Không dùng cho câu hỏi đơn giản, giải thích ngắn, sửa chính tả, đổi tên hay sửa một dòng."
 ---
 
 # like-senior

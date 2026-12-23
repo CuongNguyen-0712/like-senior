@@ -27,7 +27,8 @@ export function contextText(host) {
     : 'Không có lớp chặn nào; báo cáo cuối phải ghi "Mức vận hành: advisory (không có hook)".';
   return [
     head,
-    'Skill `like-senior` khả dụng. Với task kỹ thuật không tầm thường (thiết kế, review, thay đổi nhiều module, tích hợp ngoài), nạp skill like-senior trước khi làm. Câu hỏi đơn giản thì trả lời thẳng.',
+    'Skill `like-senior` khả dụng. Với task kỹ thuật không tầm thường (thiết kế, đánh giá, review, thêm hoặc đổi chức năng, refactor, sửa lỗi cần tìm nguyên nhân, migration, tích hợp ngoài): nạp skill like-senior ở bước đầu tiên, trước khi đọc repo và trước skill chuyên môn. Đừng đợi xem repo xong mới quyết định.',
+    'Câu hỏi đơn giản, giải thích code, sửa chính tả, đổi tên hoặc sửa một dòng: làm thẳng, không nạp.',
     guard,
   ].join('\n');
 }

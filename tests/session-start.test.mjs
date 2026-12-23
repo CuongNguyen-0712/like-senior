@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { selfCheck } from '../hooks/scripts/session-start.mjs';
+import { contextText, selfCheck } from '../hooks/scripts/session-start.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../hooks/scripts/session-start.mjs', import.meta.url));
 const run = (args, env = {}) =>
@@ -40,5 +40,14 @@ test('missing or unknown host never claims active, still exits 0', () => {
     const r = run(args);
     assert.equal(r.status, 0);
     assert.doesNotMatch(r.stdout, /hooks=active/);
+  }
+});
+
+test('the reminder says when to load the skill: first, before exploring, and not for small things', () => {
+  for (const host of ['claude', 'codex', 'other']) {
+    const text = contextText(host);
+    assert.match(text, /bước đầu tiên, trước khi đọc repo/);
+    assert.match(text, /trước skill chuyên môn/);
+    assert.match(text, /sửa một dòng.*không nạp/);
   }
 });

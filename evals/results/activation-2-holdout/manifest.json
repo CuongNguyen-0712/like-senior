@@ -1,0 +1,7 @@
+{
+  "expect": {
+    "model": "claude-sonnet-5-5",
+    "claudeVersion": "2.1.357",
+    "commit": "4acb4a6d9353498f02f4dffbc0c3b525dc9bdfc4"
+  }
+}

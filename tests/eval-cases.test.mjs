@@ -11,8 +11,8 @@ const appDir = fileURLToPath(new URL('../evals/sample-app', import.meta.url));
 const { closingLine } = JSON.parse(readFileSync(new URL('../evals/config.json', import.meta.url), 'utf8'));
 const cases = readdirSync(casesDir).map((dir) => ({ dir, ...JSON.parse(readFileSync(join(casesDir, dir, 'case.json'), 'utf8')) }));
 
-test('eight cases, each with its own place in the order', () => {
-  assert.deepEqual(cases.map((c) => c.order).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+test('every case has its own place in the order', () => {
+  assert.deepEqual(cases.map((c) => c.order).sort((a, b) => a - b), cases.map((_, i) => i + 1));
   for (const c of cases) assert.equal(c.id, c.dir);
 });
 

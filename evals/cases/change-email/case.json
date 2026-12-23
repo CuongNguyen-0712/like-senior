@@ -1,0 +1,5 @@
+{
+  "id": "change-email",
+  "order": 11,
+  "prompt": "Cho khách đổi email đăng nhập qua PUT /me/email, body là { email }."
+}

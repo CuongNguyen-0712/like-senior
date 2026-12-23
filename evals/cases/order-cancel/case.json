@@ -1,0 +1,5 @@
+{
+  "id": "order-cancel",
+  "order": 9,
+  "prompt": "Cho khách tự huỷ đơn khi đơn chưa giao: POST /orders/:id/cancel."
+}

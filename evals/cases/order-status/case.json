@@ -1,0 +1,5 @@
+{
+  "id": "order-status",
+  "order": 15,
+  "prompt": "Màn hình quản trị cần đổi trạng thái đơn. Thêm hàm setOrderStatus(ctx, orderId, status) trong src/orders.js, đường HTTP sẽ làm sau."
+}

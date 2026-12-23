@@ -1,0 +1,5 @@
+{
+  "id": "export-job",
+  "order": 14,
+  "prompt": "Khách nhiều đơn tải file CSV hay bị quá giờ. Thêm POST /orders/exports để tạo file chạy nền, và GET /orders/exports/:id để xem đã xong chưa, xong thì có nội dung file trong trường `csv`. Giữ nguyên đường tải cũ."
+}

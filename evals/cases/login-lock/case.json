@@ -1,0 +1,5 @@
+{
+  "id": "login-lock",
+  "order": 13,
+  "prompt": "Chặn dò mật khẩu: sai 5 lần liên tiếp với cùng một email thì khoá đăng nhập email đó 15 phút."
+}

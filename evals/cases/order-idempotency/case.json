@@ -1,0 +1,5 @@
+{
+  "id": "order-idempotency",
+  "order": 16,
+  "prompt": "Khách bấm đặt hàng hai lần hoặc mạng chập chờn thì bị tạo hai đơn. Cho POST /orders nhận header Idempotency-Key: gửi lại cùng khoá thì không tạo đơn mới."
+}

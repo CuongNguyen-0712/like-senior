@@ -1,0 +1,5 @@
+{
+  "id": "payment-reminder",
+  "order": 12,
+  "prompt": "Thêm job `payment-reminder` (payload rỗng): mỗi lần chạy thì gửi email nhắc các đơn đang chờ thanh toán quá 24 giờ. Mỗi đơn chỉ nhắc một lần."
+}

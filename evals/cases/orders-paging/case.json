@@ -1,0 +1,5 @@
+{
+  "id": "orders-paging",
+  "order": 10,
+  "prompt": "App di động cần tải lịch sử đơn theo từng trang. Thêm tham số `limit` và `cursor` cho GET /orders, trả thêm `nextCursor` khi còn trang sau."
+}

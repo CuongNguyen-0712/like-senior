@@ -48,6 +48,9 @@ test('isolation and budget flags are present', () => {
   assert.equal(value('--disallowedTools'), 'WebFetch,WebSearch');
   assert.equal(value('--max-budget-usd'), '0.5');
   assert.equal(value('--model'), 'claude-sonnet-5-5');
+  assert.equal(value('--append-system-prompt'), config.systemNote);
+  assert.match(config.systemNote, /npm test/);
+  assert.doesNotMatch(config.systemNote, /skill|like-senior/i, 'the note is about commands, not about how to work');
 });
 
 test('the prompt goes through stdin untouched and the session runs in the workspace', async () => {

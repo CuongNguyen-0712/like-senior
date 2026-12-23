@@ -31,6 +31,8 @@ export function buildArgs({ run, config, capUsd }) {
     '--disallowedTools', config.disallowedTools.join(','),
     '--max-budget-usd', String(capUsd),
     '--model', config.model,
+    // Without it, one refused command makes the agent believe Bash is off, and it stops running tests.
+    '--append-system-prompt', config.systemNote,
     ...(run.plugin ? ['--plugin-dir', run.plugin] : []),
   ];
 }

@@ -51,6 +51,6 @@ test('added and removed files are noticed, other cases are not', () => {
 test('settings that shape a session are locked, the claude path and budgets are not', () => {
   assert.deepEqual(check({ ...config, capUsd: { main: 1 } }), ['config.capUsd.main']);
   assert.deepEqual(check({ ...config, model: 'x', seed: 8 }), ['config.model', 'config.seed']);
-  assert.deepEqual(check({ ...config, allowedTools: [], closingLine: '' }), ['config.allowedTools', 'config.closingLine']);
+  assert.deepEqual(check({ ...config, allowedTools: [], closingLine: '', systemNote: '' }), ['config.allowedTools', 'config.closingLine', 'config.systemNote']);
   assert.deepEqual(check({ ...config, claude: { command: '/other' }, roundBudgetUsd: {} }), []);
 });

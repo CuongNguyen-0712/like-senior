@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Settings that shape a session or its grade. The path to claude and the round budgets do not.
-const SETTINGS = ['model', 'tools', 'allowedTools', 'disallowedTools', 'env', 'budgetSubtype', 'timeoutMs', 'seed', 'closingLine'];
+const SETTINGS = ['model', 'tools', 'allowedTools', 'disallowedTools', 'env', 'budgetSubtype', 'timeoutMs', 'seed', 'closingLine', 'systemNote'];
 
 function hashOf(path) {
   if (!existsSync(path)) return 'missing';

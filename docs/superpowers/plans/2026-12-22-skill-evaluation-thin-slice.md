@@ -25,10 +25,10 @@
 
 ## Môi trường chạy
 
-Kế hoạch được thực hiện trên VPS (giả định là Linux), không phải máy Windows đã dùng để viết nó. Code trong `evals/` phải chạy được trên cả hai.
+Từ 2026-12-23 kế hoạch được thực hiện trên máy Windows này, theo yêu cầu của người dùng. Code trong `evals/` vẫn phải chạy được trên cả Windows và Linux, để chuyển sang VPS khi cần.
 
-- **Kiểm tra trước Task 1:** `node --version` ≥ 22.5; `git` có sẵn; `claude --version` chạy được và đã đăng nhập; `npm test` đạt. Ghi phiên bản `claude` của VPS; con số 2.1.332 trong spec là của máy Windows.
-- Mọi giai đoạn tốn quota chạy trên **cùng một máy** với cùng phiên bản `claude`. Các lần thử ngày 2026-11-27 chạy trên Windows nên không thay được giai đoạn 0.
+- **Kiểm tra trước Task 1:** `node --version` ≥ 22.5; `git` có sẵn; `claude --version` chạy được và đã đăng nhập; `npm test` đạt. Ghi phiên bản `claude` đang dùng.
+- Mọi giai đoạn tốn quota chạy trên **cùng một máy** với cùng phiên bản `claude`.
 - Bốn điểm xin phép cần người trả lời, nên chạy phiên thực hiện ở chế độ tương tác (ví dụ trong `tmux`). Không có người trả lời thì dừng, không tự cho phép.
 - `touched` phải xử lý được gốc kiểu Windows (`D:/…`) và kiểu Linux (`/home/…`) trên mọi hệ điều hành: chọn `path.win32` hay `path.posix` theo dạng của gốc, chỉ bỏ qua hoa thường với gốc Windows. Task 2 thêm bộ test tương tự cho gốc `/home/x/like-senior` và `/home/x/.claude`.
 - Đường dẫn repo và thư mục home lấy lúc chạy, không ghi cứng.

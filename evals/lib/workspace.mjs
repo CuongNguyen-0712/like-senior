@@ -62,6 +62,14 @@ export function changedFiles(run) {
   return [...new Set([...tracked, ...untracked])].sort();
 }
 
+// Everything the agent changed, as one patch. A throwaway index leaves the workspace as it is.
+export function diffOf(run) {
+  const env = { ...process.env, GIT_INDEX_FILE: join(run.root, 'diff-index') };
+  git(run.workspace, ['read-tree', run.base], { env });
+  git(run.workspace, ['add', '-A'], { env });
+  return git(run.workspace, ['diff', '--cached', '--no-color', '--no-renames', run.base], { env }).toString('utf8');
+}
+
 export function removeRun(run) {
   const root = resolve(run.root);
   if (!/^lse-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(basename(root))) throw new Error(`refusing to remove ${root}`);

@@ -6,26 +6,34 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { activationVerdict } from './lib/decide.mjs';
-import { checkCase } from './lib/grade.mjs';
-import { renderActivation } from './lib/report.mjs';
+import { activationVerdict, compareVerdict, screenSelect } from './lib/decide.mjs';
+import { checkCase, gradeRun } from './lib/grade.mjs';
+import { createLock, verifyLock } from './lib/lock.mjs';
+import { renderActivation, renderCompare, renderScreen } from './lib/report.mjs';
 import { planCells, readRows, runRound } from './lib/rounds.mjs';
 import { InfraError, runSession } from './lib/session.mjs';
 import { activated, guardDenials, touched } from './lib/trace.mjs';
-import { createRun, removeRun } from './lib/workspace.mjs';
+import { createRun, diffOf, removeRun } from './lib/workspace.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repoDir = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 // The EVAL_* variables exist for the tests, which use a stub instead of claude.
-const config = readJson(process.env.EVAL_CONFIG ?? join(here, 'config.json'));
+const configFile = process.env.EVAL_CONFIG ?? join(here, 'config.json');
+const config = readJson(configFile);
 const resultsDir = process.env.EVAL_RESULTS ?? join(here, 'results');
 const casesDir = process.env.EVAL_CASES ?? join(here, 'cases');
 const appDir = process.env.EVAL_APP ?? join(here, 'sample-app');
+const lockFile = process.env.EVAL_LOCK ?? join(here, 'lock.json');
+const dirs = { evalsDir: here, appDir, casesDir };
 
 const USAGE = `usage:
   node evals/run.mjs activation --round <name> [--holdout] [--yes]
-  node evals/run.mjs check-cases [id...]`;
+  node evals/run.mjs check-cases [id...]
+  node evals/run.mjs calibrate-cap --case <id> [--yes]
+  node evals/run.mjs screen --round <name> [--cases a,b] [--accept-zero <id>] [--yes]
+  node evals/run.mjs lock --round <name> [--round <later>] [--accept-zero <id>]
+  node evals/run.mjs compare --round <name> [--extra] [--yes]`;
 
 class UsageError extends Error {}
 const git = (...args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8' }).trim();
@@ -41,13 +49,14 @@ function pluginCommit() {
 // Run one session in its own workspace and turn it into a row. `judge` adds what the phase measures.
 async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ outcome: null, reason: null }) }) {
   const run = createRun({ repoDir, appDir, skillsDir: join(here, 'skills-lib'), arm: cell.arm, commit });
-  const saveTrace = (raw, suffix = '') => {
+  const save = (suffix, text) => {
     mkdirSync(join(dir, 'traces'), { recursive: true });
-    writeFileSync(join(dir, 'traces', `${cell.id}-${cell.arm}-${cell.trial}${suffix}.jsonl`), raw);
+    writeFileSync(join(dir, 'traces', `${cell.id}-${cell.arm}-${cell.trial}${suffix}`), text);
   };
   try {
     const { trace, raw, timedOut, capped } = await runSession({ run, prompt: `${prompt}\n\n${config.closingLine}`, config, capUsd });
-    saveTrace(raw);
+    save('.jsonl', raw);
+    save('.diff', diffOf(run)); // before grading adds its own files
     const cut = capped ? 'cost-cap' : timedOut ? 'timeout' : null;
     const judged = await judge({ run, trace, timedOut, capped });
     return {
@@ -65,7 +74,7 @@ async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ out
       touched: touched(trace, [repoDir, join(homedir(), '.claude')], run.workspace),
     };
   } catch (e) {
-    if (e instanceof InfraError && e.raw) saveTrace(e.raw, `.failed-${Date.now()}`);
+    if (e instanceof InfraError && e.raw) save(`.failed-${Date.now()}.jsonl`, e.raw);
     throw e;
   } finally {
     removeRun(run);
@@ -73,10 +82,9 @@ async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ out
 }
 
 // Shared by every phase: show the size, wait for --yes, run what is missing, report a stop. True when complete.
-async function runPhase({ phase, dir, cells, capUsd, yes, expect, cell }) {
+async function runPhase({ dir, cells, capUsd, budgetUsd, yes, expect, cell }) {
   const recorded = new Set(readRows(join(dir, 'runs.jsonl')).map((r) => `${r.id}|${r.arm}|${r.trial}`));
   const left = cells.filter((c) => !recorded.has(`${c.id}|${c.arm}|${c.trial}`)).length;
-  const budgetUsd = config.roundBudgetUsd[phase];
   console.log(`${left} sessions to run, at most ${(left * capUsd).toFixed(2)} USD (round stops at ${budgetUsd} USD).`);
   if (!yes) {
     console.log('Nothing started. Add --yes to run.');
@@ -92,7 +100,9 @@ async function runPhase({ phase, dir, cells, capUsd, yes, expect, cell }) {
   return true;
 }
 
-function roundDir(name) {
+function roundDir(names = []) {
+  if (names.length > 1) throw new UsageError('one --round at a time');
+  const [name] = names;
   if (!/^[\w.-]+$/.test(name ?? '') || /^\.+$/.test(name)) throw new UsageError('--round needs a simple name');
   return join(resultsDir, name);
 }
@@ -106,10 +116,13 @@ async function activation({ round, holdout, yes }) {
   const capUsd = config.capUsd.activation;
   const commit = pluginCommit();
   const cell = (c) => runCell(c, { prompt: byId.get(c.id).prompt, capUsd, commit, dir });
-  if (!(await runPhase({ phase: 'activation', dir, cells, capUsd, yes, cell }))) return;
+  if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.activation, yes, cell }))) return;
 
   const rows = readRows(join(dir, 'runs.jsonl'));
-  const summary = renderActivation(rows, prompts, set, activationVerdict(rows, prompts, set));
+  writeSummary(dir, renderActivation(rows, prompts, set, activationVerdict(rows, prompts, set)));
+}
+
+function writeSummary(dir, summary) {
   writeFileSync(join(dir, 'summary.md'), summary);
   console.log(`\n${summary}`);
 }
@@ -121,25 +134,116 @@ function loadCases(ids = []) {
   return all.filter((c) => !ids.length || ids.includes(c.id)).sort((a, b) => a.order - b.order);
 }
 
-async function checkCases(_, ids) {
-  const cases = loadCases(ids);
-  if (!cases.length) throw new UsageError('no cases to check');
+// Prints a table; true when every case is sound.
+async function soundCases(cases) {
+  let sound = true;
   const mark = (pass) => (pass ? 'pass' : 'fail').padEnd(8);
   console.log(`${'case'.padEnd(20)}base    full    obvious alt`);
   for (const c of cases) {
     const r = await checkCase(c.dir, appDir);
-    if (!r.ok) process.exitCode = 1;
+    sound &&= r.ok;
     const verdict = r.ok ? 'ok' : `NOT OK${r.existing ? '' : ' (a version breaks the project specs)'}`;
     console.log(`${c.id.padEnd(20)}${[r.base, r.full, r.obvious, r.alt].map(mark).join('')}${verdict}`);
   }
+  return sound;
 }
 
-const COMMANDS = { activation, 'check-cases': checkCases };
+async function checkCases(_, ids) {
+  const cases = loadCases(ids);
+  if (!cases.length) throw new UsageError('no cases to check');
+  if (!(await soundCases(cases))) process.exitCode = 1;
+}
+
+// A cell runner that grades each session with the hidden tests of its case.
+function gradedCell({ cases, capUsd, commit, dir }) {
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  return (c) => runCell(c, { prompt: byId.get(c.id).prompt, capUsd, commit, dir, judge: (r) => gradeRun({ ...r, caseDir: byId.get(c.id).dir }) });
+}
+
+const CALIBRATION_CAP = 3;
+
+// Run one case once per arm and allow every later session three times what the dearer one cost.
+async function calibrateCap({ case: id, yes }) {
+  if (!id) throw new UsageError('--case is needed');
+  const cases = loadCases([id]);
+  const dir = join(resultsDir, `calibrate-${id}`);
+  const cells = planCells({ ids: [id], arms: ['without', 'with'], trials: [1], seed: config.seed });
+  const cell = gradedCell({ cases, capUsd: CALIBRATION_CAP, commit: pluginCommit(), dir });
+  if (!(await runPhase({ dir, cells, capUsd: CALIBRATION_CAP, budgetUsd: config.roundBudgetUsd.screen, yes, cell }))) return;
+  const rows = readRows(join(dir, 'runs.jsonl'));
+  if (rows.some((r) => r.reason === 'cost-cap' || r.reason === 'timeout')) throw new UsageError('a calibration session was cut short; its cost says nothing');
+  const main = Math.ceil(Number((30 * Math.max(...rows.map((r) => r.costUsd))).toFixed(6))) / 10;
+  writeFileSync(configFile, readFileSync(configFile, 'utf8').replace(/("main":\s*)(null|[\d.]+)/, `$1${main}`));
+  console.log(`${rows.map((r) => `${r.arm} ${r.costUsd.toFixed(3)} USD ${r.outcome}`).join(', ')}. capUsd.main = ${main}`);
+}
+
+async function screen({ round: rounds, cases: only, 'accept-zero': acceptZero = [], yes }) {
+  const dir = roundDir(rounds);
+  const capUsd = config.capUsd.main;
+  if (!capUsd) throw new UsageError('no cost cap yet: run calibrate-cap first');
+  const cases = loadCases(only?.split(','));
+  const ids = cases.map((c) => c.id);
+  if (yes && !(await soundCases(cases))) throw new UsageError('fix these cases before spending sessions on them');
+  const cells = planCells({ ids, arms: ['without'], trials: [1, 2, 3], seed: config.seed });
+  const cell = gradedCell({ cases, capUsd, commit: pluginCommit(), dir });
+  if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.screen, yes, cell }))) return;
+  const rows = readRows(join(dir, 'runs.jsonl'));
+  writeSummary(dir, renderScreen(rows, ids, screenSelect(rows, ids, { acceptZero })));
+}
+
+function lock({ round: rounds = [], 'accept-zero': acceptZero = [] }) {
+  if (!rounds.length) throw new UsageError('--round is needed');
+  const found = new Map(); // case -> its runs in the latest round that has it
+  const versions = new Set();
+  for (const name of rounds) {
+    const rows = readRows(join(roundDir([name]), 'runs.jsonl'));
+    for (const id of new Set(rows.map((r) => r.id))) found.set(id, rows.filter((r) => r.id === id));
+    for (const r of rows) versions.add(r.claudeVersion);
+  }
+  const order = loadCases([...found.keys()]).map((c) => c.id);
+  const { selected, dropped, enough } = screenSelect([...found.values()].flat(), order, { acceptZero });
+  if (!enough) throw new UsageError(`only ${selected.length} cases qualify; dropped: ${dropped.map((d) => `${d.id} (${d.reason})`).join(', ')}`);
+  if (versions.size !== 1) throw new UsageError(`screened with different claude versions: ${[...versions].join(', ')}`);
+  const made = createLock({ ...dirs, selected, config, claudeVersion: [...versions][0], commit: pluginCommit() });
+  writeFileSync(lockFile, `${JSON.stringify(made, null, 2)}\n`);
+  console.log(`locked: ${selected.join(', ')} · like-senior ${made.commit.slice(0, 7)} · cap ${made.capUsd} USD`);
+}
+
+const FIRST = [1, 2, 3, 4];
+const EXTRA = [5, 6, 7, 8];
+
+async function compare({ round, extra, yes }) {
+  const dir = roundDir(round);
+  if (!existsSync(lockFile)) throw new UsageError('nothing is locked yet');
+  const locked = readJson(lockFile);
+  const changed = verifyLock({ ...dirs, lock: locked, config });
+  if (changed.length) throw new UsageError(`changed since the lock: ${changed.join(', ')}`);
+
+  const file = join(dir, 'runs.jsonl');
+  const first = readRows(file).filter((r) => FIRST.includes(r.trial));
+  if (extra) {
+    if (first.length < locked.cases.length * 2 * FIRST.length) throw new UsageError('finish the first 48 sessions first');
+    if (compareVerdict(first, locked.cases).final) throw new UsageError('the result is already clear; no extra sessions');
+  } else if (readRows(file).some((r) => EXTRA.includes(r.trial))) throw new UsageError('this round was extended: add --extra');
+
+  const cells = planCells({ ids: locked.cases, arms: ['without', 'with'], trials: extra ? [...FIRST, ...EXTRA] : FIRST, seed: locked.seed });
+  const cell = gradedCell({ cases: loadCases(locked.cases), capUsd: locked.capUsd, commit: locked.commit, dir });
+  const budgetUsd = config.roundBudgetUsd.compare * (extra ? 2 : 1);
+  const expect = { model: locked.model, claudeVersion: locked.claudeVersion, commit: locked.commit };
+  if (!(await runPhase({ dir, cells, capUsd: locked.capUsd, budgetUsd, yes, expect, cell }))) return;
+  const rows = readRows(file);
+  writeSummary(dir, renderCompare(rows, locked, compareVerdict(rows, locked.cases)));
+}
+
+const COMMANDS = { activation, 'check-cases': checkCases, 'calibrate-cap': calibrateCap, screen, lock, compare };
 
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { round: { type: 'string' }, holdout: { type: 'boolean' }, yes: { type: 'boolean' } },
+    options: {
+      round: { type: 'string', multiple: true }, holdout: { type: 'boolean' }, extra: { type: 'boolean' }, yes: { type: 'boolean' },
+      case: { type: 'string' }, cases: { type: 'string' }, 'accept-zero': { type: 'string', multiple: true },
+    },
   });
   const command = COMMANDS[positionals[0]];
   if (!command) throw new UsageError(USAGE);

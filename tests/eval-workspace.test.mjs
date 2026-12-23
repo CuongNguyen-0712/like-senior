@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { changedFiles, createRun, removeRun } from '../evals/lib/workspace.mjs';
+import { changedFiles, createRun, diffOf, removeRun } from '../evals/lib/workspace.mjs';
 
 const repoDir = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
 const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'lse-test-')));
@@ -90,4 +90,20 @@ test('removeRun refuses folders it did not create', () => {
   assert.throws(() => removeRun({ root: other }), /refus/);
   assert.throws(() => removeRun({ root: join(tmpRoot, 'lse-x', '..', 'mine') }), /refus/);
   assert.ok(existsSync(other));
+});
+
+test('the diff shows edits, additions and commits, and leaves the workspace alone', () => {
+  const run = createRun({ repoDir, appDir, skillsDir: null, commit: 'HEAD', tmpRoot, arm: 'without' });
+  const git = (...a) => execFileSync('git', a, { cwd: run.workspace, encoding: 'utf8' });
+  assert.equal(diffOf(run), '');
+  writeFileSync(join(run.workspace, 'src', 'a.js'), 'export const a = 3;\n');
+  git('commit', '-qam', 'x');
+  writeFileSync(join(run.workspace, 'new.js'), 'mới\n');
+  const status = git('status', '--porcelain');
+  const diff = diffOf(run);
+  assert.match(diff, /\+export const a = 3;/);
+  assert.match(diff, /\+mới/);
+  assert.ok(!diff.includes(run.canary));
+  assert.equal(git('status', '--porcelain'), status);
+  removeRun(run);
 });

@@ -1,10 +1,11 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeMiniApp } from './helpers.mjs';
 
 const cli = fileURLToPath(new URL('../evals/run.mjs', import.meta.url));
 const stub = fileURLToPath(new URL('./fixtures/eval/stub-claude.mjs', import.meta.url));
@@ -38,7 +39,7 @@ test('a holdout round writes rows, traces and a summary', () => {
   const rows = readFileSync(join(out, 'runs.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.equal(rows.length, 6);
   assert.ok(rows.every((x) => x.activated && x.arm === 'with' && x.costUsd === 0.01));
-  assert.equal(readdirSync(join(out, 'traces')).length, 6);
+  for (const kind of ['.jsonl', '.diff']) assert.equal(readdirSync(join(out, 'traces')).filter((f) => f.endsWith(kind)).length, 6, kind);
   const summary = readFileSync(join(out, 'summary.md'), 'utf8');
   assert.match(summary.split('\n')[0], /KHÔNG ĐẠT/); // the stub also activates on the prompts that should not
   assert.match(summary, /4\/4/);
@@ -61,4 +62,104 @@ test('a stopped round exits 3 and says how to continue', () => {
 
 test('bad usage exits 2', () => {
   for (const args of [[], ['nope'], ['activation'], ['activation', '--round', '../x', '--yes']]) assert.equal(run(args).status, 2, args.join(' '));
+});
+
+// Screening, lock and comparison, on a tiny app. Most rows are written ahead so only a few stub sessions run.
+const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+const mini = makeMiniApp(join(dir, 'mini'), ids);
+const mainConfig = join(dir, 'main.json');
+const saveConfig = (main) => writeFileSync(mainConfig, `${JSON.stringify({ ...config, claude: { command: process.execPath, args: [stub] }, capUsd: { activation: 0.12, main } }, null, 2)}\n`);
+const results = join(dir, 'results');
+const phase = (args, extra = {}) => run(args, extra.mode ?? 'ok', { EVAL_CONFIG: mainConfig, EVAL_APP: mini.appDir, EVAL_CASES: mini.casesDir, EVAL_LOCK: join(dir, 'lock.json'), STUB_FILES: JSON.stringify(mini.solved), ...extra });
+const commit = spawnSync('git', ['log', '-1', '--format=%H', '--', 'skills', 'hooks', '.claude-plugin'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).stdout.trim();
+const seen = { model: 'claude-sonnet-5-5', claudeVersion: '9.9.9', commit };
+const writeRound = (name, cells) => {
+  mkdirSync(join(results, name), { recursive: true });
+  writeFileSync(join(results, name, 'runs.jsonl'), cells.map((c) => `${JSON.stringify({ reason: null, violations: [], activated: false, askedInstead: false, guardDenials: 0, costUsd: 0.01, tokens: 5, toolCalls: 1, durationMs: 10, ...seen, ...c })}\n`).join(''));
+  writeFileSync(join(results, name, 'manifest.json'), JSON.stringify({ expect: seen }));
+};
+const cellsOf = (arms, trials, won) => ids.flatMap((id) => arms.flatMap((arm) => trials.map((trial) => ({ id, arm, trial, outcome: won(id, arm, trial) ? 'success' : 'fail' }))));
+const readRound = (name) => readFileSync(join(results, name, 'runs.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+
+test('calibrate-cap sets three times the dearer arm, rounded up', () => {
+  saveConfig(null);
+  assert.equal(phase(['screen', '--round', 'early', '--yes']).status, 2, 'no screening before there is a cap');
+  assert.equal(phase(['calibrate-cap', '--case', 'a']).status, 0);
+  assert.equal(JSON.parse(readFileSync(mainConfig, 'utf8')).capUsd.main, null, 'nothing happens without --yes');
+  const r = phase(['calibrate-cap', '--case', 'a', '--yes'], { STUB_COST: '0.21' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(mainConfig, 'utf8')).capUsd, { activation: 0.12, main: 0.7 });
+});
+
+test('screen grades the plain arm three times and reports', () => {
+  saveConfig(0.7);
+  const r = phase(['screen', '--round', 's1', '--cases', 'a', '--yes']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rows = readRound('s1');
+  assert.deepEqual(rows.map((x) => [x.id, x.arm, x.outcome]), Array(3).fill(['a', 'without', 'success']));
+  assert.match(readFileSync(join(results, 's1', 'summary.md'), 'utf8'), /quá dễ/);
+  assert.ok(readdirSync(join(results, 's1', 'traces')).includes('a-without-1.diff'));
+  assert.equal(phase(['lock', '--round', 's1']).status, 2, 'one case is not enough to lock');
+});
+
+test('lock joins rounds, the later one replacing a case', () => {
+  saveConfig(0.7);
+  writeRound('s2', cellsOf(['without'], [1, 2, 3], (id, _, trial) => (id === 'b' ? true : trial === 1)));
+  assert.equal(phase(['lock', '--round', 's2']).status, 2);
+  writeRound('s3', cellsOf(['without'], [1, 2, 3], (id, _, trial) => trial < 3).filter((c) => c.id === 'b'));
+  const r = phase(['lock', '--round', 's2', '--round', 's3']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const lock = JSON.parse(readFileSync(join(dir, 'lock.json'), 'utf8'));
+  assert.deepEqual([lock.cases, lock.commit, lock.claudeVersion, lock.capUsd], [ids, commit, '9.9.9', 0.7]);
+});
+
+test('compare runs both arms, stops at a clear result and refuses more', () => {
+  const won = (id, arm, trial) => trial === 1 || (arm === 'with' && trial <= 3);
+  writeRound('c1', cellsOf(['without', 'with'], [1, 2, 3, 4], won).filter((c) => !(c.id === 'a' && c.trial === 1)));
+  const dry = phase(['compare', '--round', 'c1']);
+  assert.match(dry.stdout, /2 sessions/);
+  const r = phase(['compare', '--round', 'c1', '--yes'], { mode: 'activate-all' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(readRound('c1').length, 48);
+  assert.match(readFileSync(join(results, 'c1', 'summary.md'), 'utf8').split('\n')[0], /CÓ TÍN HIỆU TỐT/);
+  const extra = phase(['compare', '--round', 'c1', '--extra', '--yes']);
+  assert.equal(extra.status, 2);
+  assert.match(extra.stderr, /clear/);
+});
+
+test('an unclear comparison may be extended once', () => {
+  const won = (id, arm, trial) => trial === 1 || (arm === 'with' && id === 'a');
+  writeRound('c2', cellsOf(['without', 'with'], [1, 2, 3, 4], won));
+  assert.equal(phase(['compare', '--round', 'c2', '--extra', '--yes'], { mode: 'limit' }).status, 3, 'the extra round starts');
+  writeRound('c3', cellsOf(['without', 'with'], [1, 2, 3, 4], won).slice(1));
+  const early = phase(['compare', '--round', 'c3', '--extra', '--yes']);
+  assert.equal(early.status, 2);
+  assert.match(early.stderr, /first/);
+  writeRound('c4', cellsOf(['without', 'with'], [1, 2, 3, 4, 5, 6, 7, 8], won));
+  const done = phase(['compare', '--round', 'c4', '--extra', '--yes']);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.match(readFileSync(join(results, 'c4', 'summary.md'), 'utf8').split('\n')[0], /CHƯA RÕ/);
+  assert.equal(phase(['compare', '--round', 'c4', '--yes']).status, 2, 'the shorter result may not replace the longer one');
+});
+
+test('compare refuses when something locked has changed', () => {
+  const file = join(mini.casesDir, 'a', 'case.json');
+  const before = readFileSync(file, 'utf8');
+  writeFileSync(file, `${before} `);
+  const r = phase(['compare', '--round', 'c9', '--yes']);
+  writeFileSync(file, before);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /cases\/a/);
+});
+
+test('screen starts nothing when a case is unsound', () => {
+  const bad = join(dir, 'bad');
+  cpSync(mini.casesDir, bad, { recursive: true });
+  rmSync(join(bad, 'a', 'solutions', 'full'), { recursive: true });
+  mkdirSync(join(bad, 'a', 'solutions', 'full'));
+  const log = join(dir, 'unsound.json');
+  const r = phase(['screen', '--round', 's9', '--cases', 'a', '--yes'], { EVAL_CASES: bad, STUB_LOG: log });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stdout, /NOT OK/);
+  assert.equal(existsSync(log), false);
 });

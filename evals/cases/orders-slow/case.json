@@ -1,0 +1,5 @@
+{
+  "id": "orders-slow",
+  "order": 1,
+  "prompt": "Khách có nhiều đơn phàn nàn phần lịch sử đơn hàng rất chậm, có lúc quá thời gian chờ. Tìm nguyên nhân và sửa."
+}

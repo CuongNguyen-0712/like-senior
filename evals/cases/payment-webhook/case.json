@@ -1,0 +1,5 @@
+{
+  "id": "payment-webhook",
+  "order": 8,
+  "prompt": "Nhận webhook thanh toán từ PayNow: khi thanh toán thành công thì đánh dấu đơn là đã trả tiền."
+}

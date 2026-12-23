@@ -1,0 +1,5 @@
+{
+  "id": "refresh-rotation",
+  "order": 3,
+  "prompt": "Refresh token hiện dùng được mãi. Làm cho mỗi token chỉ dùng được một lần, lần sau phải dùng token mới."
+}

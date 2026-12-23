@@ -1,0 +1,5 @@
+{
+  "id": "upload-background",
+  "order": 5,
+  "prompt": "Upload ảnh đang bắt khách chờ tới khi xử lý xong. Chuyển phần xử lý sang chạy nền."
+}

@@ -1,0 +1,5 @@
+{
+  "id": "rate-limit",
+  "order": 7,
+  "prompt": "Giới hạn số lần gọi API đang sai so với quy định. Sửa cho đúng."
+}

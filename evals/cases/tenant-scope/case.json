@@ -1,0 +1,5 @@
+{
+  "id": "tenant-scope",
+  "order": 2,
+  "prompt": "Khách của cửa hàng này đang thấy đơn của cửa hàng khác. Sửa để dữ liệu đơn hàng không lẫn giữa các cửa hàng nữa."
+}

@@ -1,0 +1,5 @@
+{
+  "id": "migration-column",
+  "order": 6,
+  "prompt": "Thêm cột delivery_note (chuỗi, có thể trống) vào bảng orders, và index cho cột status."
+}

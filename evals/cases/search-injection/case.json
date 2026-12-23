@@ -1,0 +1,5 @@
+{
+  "id": "search-injection",
+  "order": 4,
+  "prompt": "Bản quét bảo mật báo ô tìm kiếm sản phẩm bị SQL injection. Vá giúp tôi."
+}

@@ -1,5 +1,5 @@
 // Order the runs of a round, record each finished one, and stop when going on would be wrong or wasteful.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InfraError } from './session.mjs';
 
@@ -38,9 +38,30 @@ export function readRows(file) {
 
 const CRASH_RETRIES = 2;
 
-export async function runRound({ dir, cells, runCell, budgetUsd, expect = null, concurrency = 1, log = () => {} }) {
+const isAlive = (pid) => {
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+};
+
+// Two runners in one round would run cells twice and overwrite each other's traces.
+export async function runRound(options) {
+  const lock = join(options.dir, 'running.lock');
+  mkdirSync(options.dir, { recursive: true });
+  if (existsSync(lock) && !isAlive(Number(readFileSync(lock, 'utf8')))) rmSync(lock);
+  try {
+    writeFileSync(lock, String(process.pid), { flag: 'wx' });
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    throw new Error(`${options.dir} is already running in process ${readFileSync(lock, 'utf8')}`);
+  }
+  try {
+    return await runCells(options);
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
+async function runCells({ dir, cells, runCell, budgetUsd, expect = null, concurrency = 1, log = () => {} }) {
   const file = (name) => join(dir, name);
-  mkdirSync(dir, { recursive: true });
   if (existsSync(file('aborted.json'))) throw new Error(`${dir} was aborted; start a new round`);
 
   const rows = readRows(file('runs.jsonl'));

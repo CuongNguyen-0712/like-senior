@@ -1,6 +1,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { planCells, readRows, runRound } from '../evals/lib/rounds.mjs';
@@ -131,4 +132,27 @@ test('a different plugin commit in the same round stops it', async () => {
   let i = 0;
   const out = await runRound({ dir: newDir(), cells, budgetUsd: 1, runCell: async () => row({ commit: `c${i++}` }) });
   assert.equal(out.stopped, 'version-changed');
+});
+
+test('two runners cannot share a round', async () => {
+  const dir = newDir();
+  const cells = planCells({ ids: ['a'], arms, trials: [1], seed: 1 });
+  let second;
+  const runCell = async () => {
+    second ??= await runRound({ dir, cells, budgetUsd: 1, runCell: async () => row() }).catch((e) => e);
+    return row();
+  };
+  await runRound({ dir, cells, budgetUsd: 1, runCell });
+  assert.match(String(second), /already running/);
+  assert.equal(readRows(join(dir, 'runs.jsonl')).length, 2);
+  assert.equal(existsSync(join(dir, 'running.lock')), false, 'released at the end');
+  await assert.rejects(runRound({ dir, cells: [{ id: 'z', arm: 'with', trial: 1 }], budgetUsd: 1, runCell: async () => { throw new TypeError('x'); } }), TypeError);
+  assert.equal(existsSync(join(dir, 'running.lock')), false, 'released after an error');
+});
+
+test('a lock left by a dead runner is taken over', async () => {
+  const dir = newDir();
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'running.lock'), String(spawnSync(process.execPath, ['-e', '']).pid));
+  assert.deepEqual(await runRound({ dir, cells: [{ id: 'a', arm: 'with', trial: 1 }], budgetUsd: 1, runCell: async () => row() }), { stopped: null });
 });

@@ -14,7 +14,11 @@ const result = (o) =>
 log({});
 say({ type: 'system', subtype: 'init', model: 'claude-sonnet-5-5', claude_code_version: '9.9.9', skills: [], tools: [] });
 
-if (mode === 'ok') result({});
+if (mode === 'activate-all') {
+  say({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Skill', input: { skill: 'like-senior:like-senior' } }] } });
+  say({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't', content: 'Launching skill' }] } });
+}
+if (mode === 'ok' || mode === 'activate-all') result({});
 if (mode === 'capped') { result({ subtype: 'error_max_budget_usd', is_error: true, result: undefined }); process.exitCode = 1; }
 if (mode === 'limit') { result({ is_error: true, result: "You've hit your session limit · resets 3pm" }); process.exitCode = 1; }
 if (mode === 'error-unknown') { result({ subtype: 'error_during_execution', is_error: true, result: 'Something odd' }); process.exitCode = 1; }

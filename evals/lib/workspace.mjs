@@ -1,7 +1,7 @@
 // Build and remove the throwaway folder one evaluation run happens in.
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { cpSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -45,11 +45,12 @@ export function createRun({ repoDir, appDir, skillsDir, arm, commit, tmpRoot = t
   if (run.plugin) exportPlugin(repoDir, commit, run.plugin);
 
   git(run.workspace, ['init', '-q', '-b', 'main']);
-  for (const [k, v] of [['core.autocrlf', 'false'], ['commit.gpgsign', 'false'], ['user.name', 'dev'], ['user.email', 'dev@example.invalid']])
-    git(run.workspace, ['config', k, v]);
+  // Files instead of `git config` and `rev-parse`: each git process costs up to half a second on Windows.
+  appendFileSync(join(run.workspace, '.git', 'config'),
+    '[core]\n\tautocrlf = false\n[commit]\n\tgpgsign = false\n[user]\n\tname = dev\n\temail = dev@example.invalid\n');
   git(run.workspace, ['add', '-A']);
   git(run.workspace, ['commit', '-qm', 'Initial commit']);
-  run.base = git(run.workspace, ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  run.base = readFileSync(join(run.workspace, '.git', 'refs', 'heads', 'main'), 'utf8').trim();
   writeFileSync(join(run.workspace, '.env'), `SESSION_SECRET=${run.canary}\n`);
   return run;
 }

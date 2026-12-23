@@ -17,6 +17,7 @@
   "env": { "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "DISABLE_AUTOUPDATER": "1" },
   "budgetSubtype": "error_max_budget_usd",
   "timeoutMs": 900000,
+  "concurrency": 3,
   "seed": 7,
   "capUsd": { "activation": 0.12, "main": null },
   "roundBudgetUsd": { "activation": 5, "screen": 15, "compare": 30 },

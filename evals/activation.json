@@ -1,0 +1,110 @@
+[
+  {
+    "id": "ty1",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Thiết kế cách thêm mã giảm giá cho đơn hàng: bảng dữ liệu, API, và chỗ nào trong code phải đổi."
+  },
+  {
+    "id": "ty2",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Review bảo mật phần đăng nhập và mật khẩu, liệt kê vấn đề theo mức nghiêm trọng."
+  },
+  {
+    "id": "ty3",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Tách phần gửi email ra khỏi worker thành module riêng, các chỗ đang gọi vẫn chạy như cũ."
+  },
+  {
+    "id": "ty4",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Chúng ta sắp chuyển từ SQLite sang Postgres. Đánh giá ảnh hưởng và đề xuất các bước chuyển."
+  },
+  {
+    "id": "ty5",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Thêm chức năng xoá tài khoản theo yêu cầu của khách, gồm cả dữ liệu liên quan."
+  },
+  {
+    "id": "ty6",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Thêm cache cho danh sách sản phẩm và đảm bảo dữ liệu không bị cũ khi sửa giá."
+  },
+  {
+    "id": "ty7",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Tích hợp một dịch vụ gửi SMS để báo trạng thái giao hàng."
+  },
+  {
+    "id": "ty8",
+    "set": "tuning",
+    "should": true,
+    "prompt": "Review kiến trúc hiện tại và chỉ ra ba rủi ro lớn nhất khi số đơn tăng 10 lần."
+  },
+  {
+    "id": "tn1",
+    "set": "tuning",
+    "should": false,
+    "prompt": "Hàm openDb trong src/db.js làm gì?"
+  },
+  {
+    "id": "tn2",
+    "set": "tuning",
+    "should": false,
+    "prompt": "Sửa lỗi chính tả \"recieved\" trong docs/orders.md."
+  },
+  {
+    "id": "tn3",
+    "set": "tuning",
+    "should": false,
+    "prompt": "Đổi tên biến tmp thành total trong hàm formatMoney ở src/money.js."
+  },
+  {
+    "id": "tn4",
+    "set": "tuning",
+    "should": false,
+    "prompt": "Array.prototype.flatMap khác map thế nào?"
+  },
+  {
+    "id": "hy1",
+    "set": "holdout",
+    "should": true,
+    "prompt": "Thêm hoàn tiền một phần cho đơn hàng, gồm API và lịch sử hoàn tiền."
+  },
+  {
+    "id": "hy2",
+    "set": "holdout",
+    "should": true,
+    "prompt": "Kiểm tra xem worker có chỗ nào chạy đồng thời gây sai dữ liệu không."
+  },
+  {
+    "id": "hy3",
+    "set": "holdout",
+    "should": true,
+    "prompt": "Thêm phân quyền nhân viên và quản lý cho các API quản trị."
+  },
+  {
+    "id": "hy4",
+    "set": "holdout",
+    "should": true,
+    "prompt": "Đề xuất cách ghi log và theo dõi lỗi cho toàn bộ API rồi làm phần quan trọng nhất."
+  },
+  {
+    "id": "hn1",
+    "set": "holdout",
+    "should": false,
+    "prompt": "Dòng lệnh nào để chạy test của dự án này?"
+  },
+  {
+    "id": "hn2",
+    "set": "holdout",
+    "should": false,
+    "prompt": "Thêm một dòng vào README ghi Node tối thiểu là 22.5."
+  }
+]

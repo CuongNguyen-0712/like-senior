@@ -19,7 +19,7 @@ createServer(async (req, res) => {
     path: url.pathname,
     query: Object.fromEntries(url.searchParams),
     headers: { 'x-forwarded-for': req.socket.remoteAddress, ...req.headers },
-    rawBody: Buffer.concat(chunks).toString('utf8'),
+    rawBody: Buffer.concat(chunks),
   });
   res.writeHead(status, headers);
   res.end(typeof body === 'string' ? body : body === null ? '' : JSON.stringify(body));

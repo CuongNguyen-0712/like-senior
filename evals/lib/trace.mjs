@@ -54,6 +54,7 @@ export function parseTrace(text) {
         durationMs: e.duration_ms ?? 0,
         turns: e.num_turns ?? 0,
         denials: e.permission_denials ?? [],
+        text: typeof e.result === 'string' ? e.result : '',
       };
     }
   }

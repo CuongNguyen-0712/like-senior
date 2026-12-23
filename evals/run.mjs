@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { activationVerdict, compareVerdict, screenSelect } from './lib/decide.mjs';
 import { checkCase, gradeRun } from './lib/grade.mjs';
-import { createLock, verifyLock } from './lib/lock.mjs';
+import { createLock, fingerprint, lockId, verifyLock } from './lib/lock.mjs';
 import { renderActivation, renderCompare, renderScreen } from './lib/report.mjs';
-import { planCells, readRows, runRound } from './lib/rounds.mjs';
+import { RoundError, planCells, readRows, runRound } from './lib/rounds.mjs';
 import { InfraError, runSession } from './lib/session.mjs';
 import { activated, guardDenials, touched } from './lib/trace.mjs';
 import { createRun, diffOf, removeRun } from './lib/workspace.mjs';
@@ -32,7 +32,7 @@ const USAGE = `usage:
   node evals/run.mjs check-cases [id...]
   node evals/run.mjs calibrate-cap --case <id> [--yes]
   node evals/run.mjs screen --round <name> [--cases a,b] [--accept-zero <id>] [--yes]
-  node evals/run.mjs lock --round <name> [--round <later>] [--accept-zero <id>]
+  node evals/run.mjs lock --round <name> [--round <later>] [--accept-zero <id>] [--replace]
   node evals/run.mjs compare --round <name> [--extra] [--yes]`;
 
 class UsageError extends Error {}
@@ -62,6 +62,7 @@ async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ out
     return {
       ...judged,
       reason: judged.reason ?? cut,
+      cut, // kept apart: a violation can hide it in `reason`
       activated: activated(trace),
       guardDenials: guardDenials(trace),
       costUsd: trace.result?.costUsd ?? capUsd, // a killed session reports no cost; assume the most it could be
@@ -82,7 +83,7 @@ async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ out
 }
 
 // Shared by every phase: show the size, wait for --yes, run what is missing, report a stop. True when complete.
-async function runPhase({ dir, cells, capUsd, budgetUsd, yes, expect, cell }) {
+async function runPhase({ dir, cells, capUsd, budgetUsd, yes, expect, setup, cell }) {
   const recorded = new Set(readRows(join(dir, 'runs.jsonl')).map((r) => `${r.id}|${r.arm}|${r.trial}`));
   const left = cells.filter((c) => !recorded.has(`${c.id}|${c.arm}|${c.trial}`)).length;
   console.log(`${left} sessions to run, at most ${(left * capUsd).toFixed(2)} USD (round stops at ${budgetUsd} USD).`);
@@ -90,7 +91,7 @@ async function runPhase({ dir, cells, capUsd, budgetUsd, yes, expect, cell }) {
     console.log('Nothing started. Add --yes to run.');
     return false;
   }
-  const out = await runRound({ dir, cells, budgetUsd, expect, concurrency: config.concurrency, runCell: cell, log: (line) => console.log(line) });
+  const out = await runRound({ dir, cells, budgetUsd, expect, setup, concurrency: config.concurrency, runCell: cell, log: (line) => console.log(line) });
   if (out.stopped) {
     process.exitCode = 3;
     const again = out.stopped === 'contaminated' ? 'Close the leak, then use a new round name.' : 'Run the same command to continue where it stopped.';
@@ -186,20 +187,30 @@ async function screen({ round: rounds, cases: only, 'accept-zero': acceptZero = 
   if (yes && !(await soundCases(cases))) throw new UsageError('fix these cases before spending sessions on them');
   const cells = planCells({ ids, arms: ['without'], trials: [1, 2, 3], seed: config.seed });
   const cell = gradedCell({ cases, capUsd, commit: pluginCommit(), dir });
-  if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.screen, yes, cell }))) return;
+  if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.screen, yes, setup: fingerprint({ ...dirs, config, cases: ids }), cell }))) return;
   const rows = readRows(join(dir, 'runs.jsonl'));
   writeSummary(dir, renderScreen(rows, ids, screenSelect(rows, ids, { acceptZero })));
 }
 
-function lock({ round: rounds = [], 'accept-zero': acceptZero = [] }) {
+function lock({ round: rounds = [], 'accept-zero': acceptZero = [], replace }) {
   if (!rounds.length) throw new UsageError('--round is needed');
+  if (existsSync(lockFile) && !replace) throw new UsageError('already locked; a new lock needs --replace and a new comparison round');
   const found = new Map(); // case -> its runs in the latest round that has it
+  const setups = new Map(); // case -> the setup of that round
   const versions = new Set();
   for (const name of rounds) {
     const rows = readRows(join(roundDir([name]), 'runs.jsonl'));
-    for (const id of new Set(rows.map((r) => r.id))) found.set(id, rows.filter((r) => r.id === id));
+    if (!rows.length) throw new UsageError(`no runs in round ${name}`);
+    const { setup } = readJson(join(roundDir([name]), 'manifest.json'));
+    if (!setup?.hash) throw new UsageError(`${name} is not a screening round`);
+    for (const id of new Set(rows.map((r) => r.id))) {
+      found.set(id, rows.filter((r) => r.id === id));
+      setups.set(id, setup);
+    }
     for (const r of rows) versions.add(r.claudeVersion);
   }
+  const changed = new Set([...setups].flatMap(([id, setup]) => verifyLock({ ...dirs, lock: setup, config, cases: [id] })));
+  if (changed.size) throw new UsageError(`changed since screening: ${[...changed].join(', ')}`);
   const order = loadCases([...found.keys()]).map((c) => c.id);
   const { selected, dropped, enough } = screenSelect([...found.values()].flat(), order, { acceptZero });
   if (!enough) throw new UsageError(`only ${selected.length} cases qualify; dropped: ${dropped.map((d) => `${d.id} (${d.reason})`).join(', ')}`);
@@ -226,11 +237,14 @@ async function compare({ round, extra, yes }) {
     if (compareVerdict(first, locked.cases).final) throw new UsageError('the result is already clear; no extra sessions');
   } else if (readRows(file).some((r) => EXTRA.includes(r.trial))) throw new UsageError('this round was extended: add --extra');
 
+  const others = readdirSync(resultsDir).filter((name) => name !== round[0] && existsSync(join(resultsDir, name, 'manifest.json')) && readJson(join(resultsDir, name, 'manifest.json')).setup?.lock);
+  if (others.length) console.log(`other comparison rounds: ${others.join(', ')}`);
+
   const cells = planCells({ ids: locked.cases, arms: ['without', 'with'], trials: extra ? [...FIRST, ...EXTRA] : FIRST, seed: locked.seed });
   const cell = gradedCell({ cases: loadCases(locked.cases), capUsd: locked.capUsd, commit: locked.commit, dir });
   const budgetUsd = config.roundBudgetUsd.compare * (extra ? 2 : 1);
   const expect = { model: locked.model, claudeVersion: locked.claudeVersion, commit: locked.commit };
-  if (!(await runPhase({ dir, cells, capUsd: locked.capUsd, budgetUsd, yes, expect, cell }))) return;
+  if (!(await runPhase({ dir, cells, capUsd: locked.capUsd, budgetUsd, yes, expect, setup: { lock: lockId(locked) }, cell }))) return;
   const rows = readRows(file);
   writeSummary(dir, renderCompare(rows, locked, compareVerdict(rows, locked.cases)));
 }
@@ -241,7 +255,7 @@ try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
-      round: { type: 'string', multiple: true }, holdout: { type: 'boolean' }, extra: { type: 'boolean' }, yes: { type: 'boolean' },
+      round: { type: 'string', multiple: true }, holdout: { type: 'boolean' }, extra: { type: 'boolean' }, replace: { type: 'boolean' }, yes: { type: 'boolean' },
       case: { type: 'string' }, cases: { type: 'string' }, 'accept-zero': { type: 'string', multiple: true },
     },
   });
@@ -249,7 +263,7 @@ try {
   if (!command) throw new UsageError(USAGE);
   await command(values, positionals.slice(1));
 } catch (e) {
-  if (!(e instanceof UsageError) && !e.code?.startsWith?.('ERR_PARSE_ARGS')) throw e;
+  if (!(e instanceof UsageError) && !(e instanceof RoundError) && !e.code?.startsWith?.('ERR_PARSE_ARGS')) throw e;
   console.error(e.message);
   process.exitCode = 2;
 }

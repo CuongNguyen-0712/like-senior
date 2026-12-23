@@ -24,6 +24,15 @@ if (mode === 'ok' || mode === 'activate-all') result({});
 if (mode === 'capped') { result({ subtype: 'error_max_budget_usd', is_error: true, result: undefined }); process.exitCode = 1; }
 if (mode === 'limit') { result({ is_error: true, result: "You've hit your session limit · resets 3pm" }); process.exitCode = 1; }
 if (mode === 'error-unknown') { result({ subtype: 'error_during_execution', is_error: true, result: 'Something odd' }); process.exitCode = 1; }
+if (mode === 'limit-event') {
+  say({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: 1 } });
+  process.exitCode = 1;
+}
+if (mode === 'crash-talking') { // the agent's own words are not a usage limit
+  say({ type: 'assistant', message: { content: [{ type: 'text', text: 'Tôi sửa rate limit theo ADR, xem quota.' }] } });
+  say({ type: 'rate_limit_event', rate_limit_info: { status: 'allowed', overageStatus: 'rejected' } });
+  process.exitCode = 1;
+}
 if (mode === 'crash') { process.stderr.write('boom\n'); process.exitCode = 1; }
 if (mode === 'hang') {
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });

@@ -61,6 +61,13 @@ test('screening drops easy, capped and unexplained cases', () => {
   assert.deepEqual(reviewed.dropped.at(-1), { id: 'e', reason: 'zero-extra' });
 });
 
+test('a run cut short never counts as difficulty, whatever its first reason', () => {
+  const rows = screenRows({ a: 1, b: 1, c: 1 });
+  rows.find((r) => r.id === 'a' && r.trial === 2).reason = 'timeout';
+  Object.assign(rows.find((r) => r.id === 'b' && r.trial === 2), { reason: 'violation', cut: 'cost-cap' });
+  assert.deepEqual(screenSelect(rows, ['a', 'b', 'c']).dropped, [{ id: 'a', reason: 'hit-cap' }, { id: 'b', reason: 'hit-cap' }]);
+});
+
 test('screening needs three runs of every case', () => {
   assert.throws(() => screenSelect(screenRows({ a: 1 }).slice(1), ['a']), /incomplete/);
   assert.throws(() => screenSelect(screenRows({ a: 1 }), ['a', 'b']), /incomplete/);

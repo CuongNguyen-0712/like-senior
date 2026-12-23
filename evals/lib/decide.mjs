@@ -30,7 +30,9 @@ export function screenSelect(rows, order, { acceptZero = [] } = {}) {
     const mine = rows.filter((r) => r.id === id && r.arm === 'without');
     if (mine.length !== SCREEN_TRIALS) throw new Error(`incomplete round: ${id} has ${mine.length} of ${SCREEN_TRIALS} runs`);
     const wins = mine.filter((r) => r.outcome === 'success').length;
-    const reason = mine.some((r) => r.reason === 'cost-cap') ? 'hit-cap'
+    // Cut short by the cost cap or the clock: that says nothing about how hard the case is.
+    const cut = (r) => r.cut || ['cost-cap', 'timeout'].includes(r.reason);
+    const reason = mine.some(cut) ? 'hit-cap'
       : wins === SCREEN_TRIALS ? 'too-easy'
       : wins === 0 && !acceptZero.includes(id) ? 'zero-unreviewed'
       : wins === 0 && zeros > 0 ? 'zero-extra'

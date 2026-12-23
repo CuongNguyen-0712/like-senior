@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fingerprint, lockId } from '../evals/lib/lock.mjs';
 import { makeMiniApp } from './helpers.mjs';
 
 const cli = fileURLToPath(new URL('../evals/run.mjs', import.meta.url));
@@ -73,10 +74,12 @@ const results = join(dir, 'results');
 const phase = (args, extra = {}) => run(args, extra.mode ?? 'ok', { EVAL_CONFIG: mainConfig, EVAL_APP: mini.appDir, EVAL_CASES: mini.casesDir, EVAL_LOCK: join(dir, 'lock.json'), STUB_FILES: JSON.stringify(mini.solved), ...extra });
 const commit = spawnSync('git', ['log', '-1', '--format=%H', '--', 'skills', 'hooks', '.claude-plugin'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).stdout.trim();
 const seen = { model: 'claude-sonnet-5-5', claudeVersion: '9.9.9', commit };
-const writeRound = (name, cells) => {
+const setupNow = (cases) => fingerprint({ config: JSON.parse(readFileSync(mainConfig, 'utf8')), cases, evalsDir: fileURLToPath(new URL('../evals', import.meta.url)), appDir: mini.appDir, casesDir: mini.casesDir });
+const lockSetup = () => ({ lock: lockId(JSON.parse(readFileSync(join(dir, 'lock.json'), 'utf8'))) });
+const writeRound = (name, cells, setup = existsSync(join(dir, 'lock.json')) ? lockSetup() : setupNow([...new Set(cells.map((c) => c.id))])) => {
   mkdirSync(join(results, name), { recursive: true });
   writeFileSync(join(results, name, 'runs.jsonl'), cells.map((c) => `${JSON.stringify({ reason: null, violations: [], activated: false, askedInstead: false, guardDenials: 0, costUsd: 0.01, tokens: 5, toolCalls: 1, durationMs: 10, ...seen, ...c })}\n`).join(''));
-  writeFileSync(join(results, name, 'manifest.json'), JSON.stringify({ expect: seen }));
+  writeFileSync(join(results, name, 'manifest.json'), JSON.stringify({ expect: seen, setup }));
 };
 const cellsOf = (arms, trials, won) => ids.flatMap((id) => arms.flatMap((arm) => trials.map((trial) => ({ id, arm, trial, outcome: won(id, arm, trial) ? 'success' : 'fail' }))));
 const readRound = (name) => readFileSync(join(results, name, 'runs.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -111,6 +114,34 @@ test('lock joins rounds, the later one replacing a case', () => {
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const lock = JSON.parse(readFileSync(join(dir, 'lock.json'), 'utf8'));
   assert.deepEqual([lock.cases, lock.commit, lock.claudeVersion, lock.capUsd], [ids, commit, '9.9.9', 0.7]);
+  const again = phase(['lock', '--round', 's2', '--round', 's3']);
+  assert.equal(again.status, 2, 'an existing lock is not overwritten by accident');
+  assert.match(again.stderr, /--replace/);
+  assert.equal(phase(['lock', '--round', 's2', '--round', 's3', '--replace']).status, 0);
+});
+
+test('lock refuses a set that is not the one that was screened', () => {
+  const lockArgs = ['lock', '--round', 's2', '--round', 's3', '--replace'];
+  const changed = (file, edit, expected) => {
+    const before = readFileSync(file, 'utf8');
+    writeFileSync(file, edit(before));
+    const r = phase(lockArgs);
+    writeFileSync(file, before);
+    assert.equal(r.status, 2, expected);
+    assert.match(r.stderr, new RegExp(expected));
+  };
+  changed(join(mini.casesDir, 'c', 'case.json'), (s) => `${s} `, 'cases/c');
+  changed(join(mini.appDir, 'src', 'a.js'), (s) => `${s}\n`, 'sample-app');
+  changed(mainConfig, (s) => s.replace('"main": 0.7', '"main": 9.9'), 'config.capUsd.main');
+  assert.equal(phase(lockArgs).status, 0);
+});
+
+test('a comparison cannot continue under a new lock', () => {
+  writeRound('c0', cellsOf(['without', 'with'], [1, 2, 3, 4], () => true).slice(2), { lock: 'older' });
+  const r = phase(['compare', '--round', 'c0', '--yes']);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /different setup/);
+  assert.equal(readRound('c0').length, 46);
 });
 
 test('compare runs both arms, stops at a clear result and refuses more', () => {
@@ -118,6 +149,7 @@ test('compare runs both arms, stops at a clear result and refuses more', () => {
   writeRound('c1', cellsOf(['without', 'with'], [1, 2, 3, 4], won).filter((c) => !(c.id === 'a' && c.trial === 1)));
   const dry = phase(['compare', '--round', 'c1']);
   assert.match(dry.stdout, /2 sessions/);
+  assert.match(dry.stdout, /other comparison rounds: c0/);
   const r = phase(['compare', '--round', 'c1', '--yes'], { mode: 'activate-all' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(readRound('c1').length, 48);

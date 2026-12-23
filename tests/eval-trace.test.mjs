@@ -16,7 +16,7 @@ test('parses calls, results and totals', () => {
   assert.match(t.calls[1].output, /secret-env/);
   assert.equal(t.answer, 'Xong.');
   assert.deepEqual(t.result, {
-    subtype: 'success', isError: false, costUsd: 0.05, tokens: 1111, durationMs: 1234, turns: 4, denials: [{ tool_name: 'Bash' }],
+    subtype: 'success', isError: false, costUsd: 0.05, tokens: 1111, durationMs: 1234, turns: 4, denials: [{ tool_name: 'Bash' }], text: 'Xong.',
   });
   assert.equal(activated(t), true);
   assert.equal(guardDenials(t), 1);

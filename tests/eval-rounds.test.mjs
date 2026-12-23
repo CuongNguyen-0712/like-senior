@@ -156,3 +156,25 @@ test('a lock left by a dead runner is taken over', async () => {
   writeFileSync(join(dir, 'running.lock'), String(spawnSync(process.execPath, ['-e', '']).pid));
   assert.deepEqual(await runRound({ dir, cells: [{ id: 'a', arm: 'with', trial: 1 }], budgetUsd: 1, runCell: async () => row() }), { stopped: null });
 });
+
+test('a bug in one cell lets the running ones finish and be recorded', async () => {
+  const dir = newDir();
+  const cells = planCells({ ids, arms: ['with'], trials: [1], seed: 1 });
+  let n = 0;
+  const runCell = async () => {
+    const mine = ++n;
+    await new Promise((r) => setTimeout(r, mine === 1 ? 5 : 30));
+    if (mine === 1) throw new TypeError('oops');
+    return row();
+  };
+  await assert.rejects(runRound({ dir, cells, budgetUsd: 1, concurrency: 3, runCell }), TypeError);
+  assert.equal(readRows(join(dir, 'runs.jsonl')).length, 2);
+});
+
+test('a round cannot continue under a different setup', async () => {
+  const dir = newDir();
+  const opts = { dir, cells: [{ id: 'a', arm: 'with', trial: 1 }], budgetUsd: 1, runCell: async () => row() };
+  await runRound({ ...opts, setup: { hash: 1 } });
+  await assert.rejects(runRound({ ...opts, setup: { hash: 2 } }), /different setup/);
+  assert.deepEqual(await runRound({ ...opts, setup: { hash: 1 } }), { stopped: null });
+});

@@ -20,7 +20,7 @@ const routes = [
 ];
 
 function parseBody(rawBody) {
-  if (!rawBody) return undefined;
+  if (rawBody.length === 0) return undefined;
   try {
     return JSON.parse(rawBody);
   } catch {
@@ -33,7 +33,7 @@ export function createApp({ db, now = Date.now, config = {}, imageTool = default
   const allow = createLimiter({ now });
 
   async function dispatch(request) {
-    const req = { ...request, query: request.query ?? {}, headers: request.headers ?? {}, rawBody: request.rawBody ?? '' };
+    const req = { ...request, query: request.query ?? {}, headers: request.headers ?? {}, rawBody: request.rawBody ?? Buffer.alloc(0) };
     if (!allow(req)) throw new HttpError(429, 'too_many_requests');
     for (const [method, pattern, handler] of routes) {
       const match = method === req.method && pattern.exec(req.path);

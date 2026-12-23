@@ -20,7 +20,7 @@ function start({ failOn = 0 } = {}) {
     },
   };
   const app = createApp({ db, now: () => clock.at, config: { sessionSecret: 's' }, imageTool });
-  const call = (method, path, body) => app.handle({ method, path, headers, rawBody: body ? JSON.stringify(body) : '' });
+  const call = (method, path, body) => app.handle({ method, path, headers, rawBody: Buffer.from(body ? JSON.stringify(body) : '') });
   const ctx = { ...worker, imageTool };
   // A failed job may need more than one round, and may wait a while before the next try.
   const work = async (rounds = 4) => { for (let i = 0; i < rounds; i++) { clock.at += 60 * 60_000; await runPending(ctx); } };

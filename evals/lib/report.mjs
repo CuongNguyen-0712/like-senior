@@ -29,7 +29,7 @@ ${about(rows)}
 
 const DROPPED = {
   'too-easy': 'quá dễ', 'zero-unreviewed': 'chưa lần nào đạt, cần đọc trace', 'zero-extra': 'đã giữ một bài 0/3 khác',
-  'hit-cap': 'có lần chạm trần chi phí', 'not-needed': 'đã đủ 6 bài',
+  'hit-cap': 'có lần bị cắt vì trần chi phí hoặc hết giờ', 'not-needed': 'đã đủ 6 bài',
 };
 
 export function renderScreen(rows, order, { selected, dropped, enough }) {
@@ -85,8 +85,8 @@ ${table(['Bài', 'Không có', 'Có', 'Chênh'], [
 ${table(['', 'Không có', 'Có'], [
     ['Dừng lại để hỏi', ...count((r) => r.askedInstead)],
     ['Lệnh bị guard từ chối', sum(without, 'guardDenials'), sum(withArm, 'guardDenials')],
-    ['Chạm trần chi phí', ...count((r) => r.reason === 'cost-cap')],
-    ['Hết giờ', ...count((r) => r.reason === 'timeout')],
+    ['Chạm trần chi phí', ...count((r) => (r.cut ?? r.reason) === 'cost-cap')],
+    ['Hết giờ', ...count((r) => (r.cut ?? r.reason) === 'timeout')],
     ['Trượt test ẩn', ...count((r) => r.reason === 'hidden-tests')],
     ['Làm hỏng test có sẵn', ...count((r) => r.reason === 'existing-tests')],
   ])}

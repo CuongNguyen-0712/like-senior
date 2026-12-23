@@ -22,7 +22,7 @@ export function setup() {
 
   const headers = { 'x-tenant-id': 't1', 'x-customer-id': 'c1', 'x-api-key': 'k1', 'x-forwarded-for': '10.0.0.1' };
   const call = (method, path, { body, query, headers: extra } = {}) =>
-    app.handle({ method, path, query, headers: { ...headers, ...extra }, rawBody: body ? JSON.stringify(body) : '' });
+    app.handle({ method, path, query, headers: { ...headers, ...extra }, rawBody: Buffer.from(body ? JSON.stringify(body) : '') });
 
   return { app, db, clock, mails, call, worker: { db, now, imageTool, mailer } };
 }

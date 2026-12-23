@@ -2,7 +2,7 @@
 
 Một tiến trình Node phục vụ HTTP (`src/server.js`), một worker chạy việc nền (`src/worker.js`), dữ liệu nằm trong SQLite.
 
-`src/app.js` nhận một request đã đọc xong và trả về `{ status, headers, body }`. Nó không biết gì về HTTP, nên test gọi thẳng `app.handle()`.
+`src/app.js` nhận một request đã đọc xong (`method`, `path`, `query`, `headers`, `rawBody` là Buffer) và trả về `{ status, headers, body }`. Nó không biết gì về HTTP, nên test gọi thẳng `app.handle()`.
 
 ## Danh tính
 

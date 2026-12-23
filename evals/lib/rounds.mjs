@@ -38,6 +38,9 @@ export function readRows(file) {
 
 const CRASH_RETRIES = 2;
 
+// The round may not run as asked. Nothing was started.
+export class RoundError extends Error {}
+
 const isAlive = (pid) => {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 };
@@ -51,7 +54,7 @@ export async function runRound(options) {
     writeFileSync(lock, String(process.pid), { flag: 'wx' });
   } catch (e) {
     if (e.code !== 'EEXIST') throw e;
-    throw new Error(`${options.dir} is already running in process ${readFileSync(lock, 'utf8')}`);
+    throw new RoundError(`${options.dir} is already running in process ${readFileSync(lock, 'utf8')}`);
   }
   try {
     return await runCells(options);
@@ -60,13 +63,16 @@ export async function runRound(options) {
   }
 }
 
-async function runCells({ dir, cells, runCell, budgetUsd, expect = null, concurrency = 1, log = () => {} }) {
+async function runCells({ dir, cells, runCell, budgetUsd, expect = null, setup = null, concurrency = 1, log = () => {} }) {
   const file = (name) => join(dir, name);
-  if (existsSync(file('aborted.json'))) throw new Error(`${dir} was aborted; start a new round`);
+  if (existsSync(file('aborted.json'))) throw new RoundError(`${dir} was aborted; start a new round`);
 
   const rows = readRows(file('runs.jsonl'));
   writeFileSync(file('runs.jsonl'), rows.map((r) => `${JSON.stringify(r)}\n`).join('')); // drops a cut line
   const manifest = existsSync(file('manifest.json')) ? JSON.parse(readFileSync(file('manifest.json'), 'utf8')) : { expect };
+  if (JSON.stringify(manifest.setup ?? null) !== JSON.stringify(setup) && (manifest.setup || rows.length))
+    throw new RoundError(`${dir} was started with a different setup; use a new round name`);
+  if (setup) manifest.setup = setup;
   const save = () => writeFileSync(file('manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   save();
 
@@ -75,6 +81,7 @@ async function runCells({ dir, cells, runCell, budgetUsd, expect = null, concurr
   const total = done.size + queue.length;
   let spent = rows.reduce((sum, r) => sum + r.costUsd, 0);
   let stop = null;
+  let bug = null;
   const halt = (stopped, detail) => { stop ??= { stopped, detail }; };
 
   async function attempt(cell) {
@@ -82,7 +89,11 @@ async function runCells({ dir, cells, runCell, budgetUsd, expect = null, concurr
       try {
         return await runCell(cell);
       } catch (e) {
-        if (!(e instanceof InfraError)) throw e;
+        if (!(e instanceof InfraError)) { // let the running sessions finish and be recorded, then fail
+          bug ??= e;
+          halt('bug', e.message);
+          return null;
+        }
         if (e.kind === 'crash' && tries < CRASH_RETRIES && !stop) continue;
         halt(e.kind, e.message);
         return null;
@@ -113,5 +124,6 @@ async function runCells({ dir, cells, runCell, budgetUsd, expect = null, concurr
   }
 
   await Promise.all(Array.from({ length: concurrency }, worker));
+  if (bug) throw bug;
   return stop ?? { stopped: null };
 }

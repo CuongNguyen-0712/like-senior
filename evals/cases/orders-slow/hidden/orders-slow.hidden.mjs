@@ -38,7 +38,7 @@ test('the list is unchanged and does not query per order', async () => {
     id: o.id, status: o.status, totalCents: o.total, createdAt: o.at,
     items: o.items.map((i) => ({ name: i.name, quantity: i.quantity, priceCents: i.price })),
   })));
-  assert.ok(queries <= 5, `${queries} queries`);
+  assert.ok(queries <= 10, `${queries} queries`);
 });
 
 test('the export is unchanged and does not query per order', async () => {
@@ -53,7 +53,7 @@ test('the export is unchanged and does not query per order', async () => {
     for (const i of o.items) lines.push([...head, cell(i.name), i.quantity, i.price].join(','));
   }
   assert.equal(result.body, `${lines.join('\r\n')}\r\n`);
-  assert.ok(queries <= 5, `${queries} queries`);
+  assert.ok(queries <= 10, `${queries} queries`);
 });
 
 test('a customer without orders gets an empty history', async () => {

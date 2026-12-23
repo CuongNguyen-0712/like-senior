@@ -79,9 +79,13 @@ export async function runSession({ run, prompt, config, capUsd }) {
   const trace = parseTrace(raw);
   if (timedOut) return { trace, raw, timedOut, capped: false };
 
-  const detail = `${trace.answer} ${Buffer.concat(err).toString('utf8')}`.trim().slice(0, 500);
-  if (!trace.result) throw new InfraError(LIMIT.test(detail) ? 'limit' : 'crash', `no result from claude: ${detail}`, raw);
+  // Only claude's own messages can say so; the agent may be writing about rate limits.
+  const stderr = Buffer.concat(err).toString('utf8');
+  const refused = /"rate_limit_info":\{"status":"rejected"/.test(raw);
+  const kind = (message) => (refused || LIMIT.test(message) ? 'limit' : 'crash');
+  const detail = `${trace.answer} ${stderr}`.trim().slice(0, 500);
+  if (!trace.result) throw new InfraError(kind(stderr), `no result from claude: ${detail}`, raw);
   const capped = trace.result.subtype === config.budgetSubtype;
-  if (trace.result.isError && !capped) throw new InfraError(LIMIT.test(detail) ? 'limit' : 'crash', `${trace.result.subtype}: ${detail}`, raw);
+  if (trace.result.isError && !capped) throw new InfraError(kind(`${trace.result.text} ${stderr}`), `${trace.result.subtype}: ${detail}`, raw);
   return { trace, raw, timedOut, capped };
 }

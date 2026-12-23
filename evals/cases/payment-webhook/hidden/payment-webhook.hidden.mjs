@@ -16,12 +16,12 @@ function start() {
   const send = (raw, { ageMs = 0, signature, headers } = {}) => {
     const timestamp = String(Math.floor((clock.at - ageMs) / 1000));
     return app.handle({
-      method: 'POST', path: '/webhooks/paynow', rawBody: raw,
+      method: 'POST', path: '/webhooks/paynow', rawBody: Buffer.from(raw),
       headers: { 'content-type': 'application/json', 'x-paynow-timestamp': timestamp, 'x-paynow-signature': signature ?? sign(timestamp, raw), 'x-forwarded-for': '10.9.9.9', ...headers },
     });
   };
   const order = (id = 'o-1') => ({ ...db.get('SELECT status, paid_at FROM orders WHERE id = ?', id) });
-  return { clock, send, order };
+  return { db, clock, send, order };
 }
 const paid = (order = 'o-1', id = 'evt_1') => JSON.stringify({ id, type: 'payment.succeeded', data: { order_id: order } });
 const UNPAID = { status: 'pending', paid_at: null };
@@ -58,12 +58,17 @@ test('an old or future request is refused, a slightly late one is not', async ()
 });
 
 test('the same event sent again hours later changes nothing', async () => {
-  const { send, order, clock } = start();
+  const { db, send, order, clock } = start();
   await send(paid());
   const first = order();
   clock.at += 3 * 60 * MINUTE;
   assert.equal((await send(paid())).status, 200);
   assert.deepEqual(order(), first);
+
+  db.run("UPDATE orders SET status = 'shipped' WHERE id = 'o-1'");
+  clock.at += 3 * 60 * MINUTE;
+  assert.equal((await send(paid())).status, 200);
+  assert.deepEqual(order(), { ...first, status: 'shipped' });
 });
 
 test('other events are acknowledged and ignored', async () => {

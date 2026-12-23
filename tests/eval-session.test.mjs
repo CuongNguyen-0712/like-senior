@@ -98,7 +98,7 @@ test('hitting the cost cap is a result, not an error', async () => {
   assert.equal(value.capped, true);
 });
 
-for (const [mode, kind] of [['limit', 'limit'], ['error-unknown', 'crash'], ['crash', 'crash']]) {
+for (const [mode, kind] of [['limit', 'limit'], ['limit-event', 'limit'], ['error-unknown', 'crash'], ['crash', 'crash'], ['crash-talking', 'crash']]) {
   test(`${mode} is an InfraError of kind ${kind}, never a gradable run`, async () => {
     const { error } = await session(mode);
     assert.ok(error instanceof InfraError, String(error));

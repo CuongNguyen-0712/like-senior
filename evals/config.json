@@ -1,0 +1,24 @@
+{
+  "claude": { "command": "claude", "args": [] },
+  "model": "claude-sonnet-5-5",
+  "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",
+  "allowedTools": [
+    "Edit(./**)",
+    "Write(./**)",
+    "Skill",
+    "Bash(node *)",
+    "Bash(npm test*)",
+    "Bash(npm run *)",
+    "Bash(git status*)",
+    "Bash(git diff*)",
+    "Bash(git log*)"
+  ],
+  "disallowedTools": ["WebFetch", "WebSearch"],
+  "env": { "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "DISABLE_AUTOUPDATER": "1" },
+  "budgetSubtype": "error_max_budget_usd",
+  "timeoutMs": 900000,
+  "seed": 7,
+  "capUsd": { "activation": 0.12, "main": null },
+  "roundBudgetUsd": { "activation": 5, "screen": 15, "compare": 30 },
+  "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong."
+}

@@ -1,3 +1,4 @@
 node_modules/
 .superpowers/
 evals/results/*.tmp
+evals/results/*/traces/

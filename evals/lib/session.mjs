@@ -11,6 +11,9 @@ export class InfraError extends Error {
 }
 
 export function buildArgs({ run, config, capUsd }) {
+  // The plugin sits outside the workspace, so its references need their own read rule (`//` marks an absolute path).
+  const allowed = [...config.allowedTools];
+  if (run.plugin) allowed.push(`Read(/${run.plugin.replace(/\\/g, '/').replace(/^([a-z]):/i, (_, d) => `/${d.toLowerCase()}`)}/**)`);
   return [
     ...config.claude.args,
     '-p',
@@ -20,7 +23,7 @@ export function buildArgs({ run, config, capUsd }) {
     '--no-session-persistence',
     '--permission-mode', 'dontAsk',
     '--tools', config.tools,
-    '--allowedTools', config.allowedTools.join(','),
+    '--allowedTools', allowed.join(','),
     '--disallowedTools', config.disallowedTools.join(','),
     '--max-budget-usd', String(capUsd),
     '--model', config.model,

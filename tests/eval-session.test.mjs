@@ -22,12 +22,18 @@ const session = async (mode, opts = {}) => {
 };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-test('the two arms differ only in --plugin-dir', () => {
+test('the two arms differ only in the plugin and the right to read it', () => {
   const a = buildArgs({ run: run(), config, capUsd: 0.5 });
-  const b = buildArgs({ run: run('/tmp/p'), config, capUsd: 0.5 });
-  const i = b.indexOf('--plugin-dir');
-  assert.equal(b[i + 1], '/tmp/p');
-  assert.deepEqual([...b.slice(0, i), ...b.slice(i + 2)], a);
+  for (const [plugin, rule] of [['/tmp/p', 'Read(//tmp/p/**)'], ['C:\\Temp\\lse-1\\plugin', 'Read(//c/Temp/lse-1/plugin/**)']]) {
+    const b = buildArgs({ run: run(plugin), config, capUsd: 0.5 });
+    const i = b.indexOf('--plugin-dir');
+    assert.equal(b[i + 1], plugin);
+    const rest = [...b.slice(0, i), ...b.slice(i + 2)];
+    const at = rest.indexOf('--allowedTools') + 1;
+    assert.equal(rest[at], `${config.allowedTools.join(',')},${rule}`);
+    rest[at] = config.allowedTools.join(',');
+    assert.deepEqual(rest, a);
+  }
 });
 
 test('isolation and budget flags are present', () => {

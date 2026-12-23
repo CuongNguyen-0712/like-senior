@@ -22,6 +22,19 @@ test('parses calls, results and totals', () => {
   assert.equal(guardDenials(t), 1);
 });
 
+test('a real trace (scrubbed): the guard refused the only call', () => {
+  const t = parseTrace(readFileSync(new URL('./fixtures/eval/real.jsonl', import.meta.url), 'utf8'));
+  assert.equal(t.model, 'claude-sonnet-5-5');
+  assert.equal(t.claudeVersion, '2.1.332');
+  assert.ok(t.skills.includes('like-senior:like-senior'));
+  assert.deepEqual(t.calls.map((c) => [c.name, c.ok]), [['Bash', false]]);
+  assert.equal(guardDenials(t), 1);
+  assert.equal(activated(t), false);
+  assert.equal(t.result.denials.length, 1);
+  assert.ok(t.result.tokens > 1000);
+  assert.match(t.answer, /secret-env/);
+});
+
 test('a half-written last line is ignored', () => {
   const t = parseTrace(lines.slice(0, 3).join('\n') + '\n{"type":"assis');
   assert.equal(t.calls.length, 1);

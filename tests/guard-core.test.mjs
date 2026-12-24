@@ -170,7 +170,7 @@ test('destroy-rm: wrappers like sudo do not hide rm', () => {
 const MAP = '.agents/like-senior/project-map.md';
 
 test('self-protect: a shell line that only reads is allowed', () => {
-  for (const command of [`cat ${MAP}`, `cat ${MAP} 2>/dev/null`, `cat ${MAP} 2>&1`, `cat ${MAP} &>/dev/null`, `cat "${MAP}" > /dev/null 2>&1`,
+  for (const command of [`cat ${MAP}`, `cat ${MAP} 2>/dev/null`, `cat ${MAP} 2>&1`, `cat "${MAP}" > /dev/null 2>&1`,
     `ls -la .agents/like-senior/; cat package.json`, `test -f ${MAP} && head -20 ${MAP} || echo none`, `cat ${MAP} | grep -n auth | wc -l`,
     `ls -a\ncat ${MAP}`])
     allows({ command });
@@ -182,6 +182,14 @@ test('self-protect: anything not surely a read still asks', () => {
     `cat a\nrm ${MAP}`, `cat a\rrm ${MAP}`, `cat $(rm ${MAP})`, `cat \`rm ${MAP}\``, `cat <(rm ${MAP})`, `cat a | tee ${MAP}`, `cat ${MAP} >&1x`,
     `cat a > /dev/null/../../w/${MAP}`, `cat() { rm "$1"; }; cat ${MAP}`, `X=1 cat ${MAP}`, `sudo cat ${MAP}`, `find ${MAP} -delete`,
     `sed -n 1p ${MAP}`, `git log --output=${MAP}`, `ls | xargs rm ${MAP}`, `./cat ${MAP}`, `cat <<E > ${MAP}`, `cat a \\> ${MAP}`])
+    asks({ command }, 'self-protect');
+});
+
+// dash reads `a &>/dev/null rm x` as `a &` and then `rm x`; bash takes a CR after `>&2` as part of a file name.
+test('self-protect: redirects that some shells read differently ask', () => {
+  for (const command of [`cat a &>/dev/null rm ${MAP}`, `cat a | cat &>/dev/null cp a ${MAP}`, `cat ${MAP} &>/dev/null`,
+    'cd .agents/like-senior/', ...['\r', '\f', '\v', '\u00a0', '\u2028', '\ufeff'].flatMap((c) =>
+      [`cat ${MAP} >&2${c}`, `cat ${MAP} 2>&1${c}`, `cat ${MAP} >/dev/null${c}`, `cat${c}${MAP}`])])
     asks({ command }, 'self-protect');
 });
 

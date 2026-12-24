@@ -34,17 +34,18 @@ function commandTokens(command) {
 }
 
 // None of these can write a file through its own arguments (so no find, sed, sort, git).
-const READERS = new Set(['cat', 'head', 'tail', 'ls', 'wc', 'grep', 'stat', 'test', 'cd', 'pwd', 'echo', 'true']);
-// `2>/dev/null`, `>/dev/null`, `&>/dev/null`, `2>&1`: redirects that write no file.
-const HARMLESS_REDIRECT = /(?:&|\b[12])?>\s*\/dev\/null(?=$|[\s;|&])|\b2>&1(?=$|[\s;|&])|(?<=\s)>&2(?=$|[\s;|&])/g;
+const READERS = new Set(['cat', 'head', 'tail', 'ls', 'wc', 'grep', 'stat', 'test', 'pwd', 'echo', 'true']);
+// `2>/dev/null`, `>/dev/null`, `2>&1`, `>&2`: redirects that write no file. Not `&>`: dash reads its `&` as a separator.
+// Only space, tab and newline are blanks to a shell; \s would let a CR or NBSP become part of a file name.
+const HARMLESS_REDIRECT = /(?:\b[12])?>[ \t]*\/dev\/null(?=$|[ \t\n;|&])|\b2>&1(?=$|[ \t\n;|&])|(?<=[ \t])>&2(?=$|[ \t\n;|&])/g;
 
 // True only when the whole line surely writes nothing: plain readers joined by ; | && || or newlines.
 // Anything harder to judge (other redirects, $, subshells, escapes, a background &) is not a read.
 function onlyReads(command) {
   const rest = String(command).replace(HARMLESS_REDIRECT, ' ');
   if (/[<>$`(){}\\]/.test(rest)) return false;
-  const parts = rest.split(/&&|\|\||[;|\r\n]/).map((s) => s.trim()).filter(Boolean);
-  return parts.every((s) => !s.includes('&') && READERS.has(s.split(/\s/)[0]));
+  const parts = rest.split(/&&|\|\||[;|\r\n]/).filter((s) => s !== '' && !/^[ \t]+$/.test(s));
+  return parts.every((s) => !s.includes('&') && READERS.has(s.replace(/^[ \t]+/, '').split(/[ \t]/)[0]));
 }
 
 export function evaluate(call, extra = []) {

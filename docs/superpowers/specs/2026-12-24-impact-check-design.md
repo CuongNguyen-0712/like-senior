@@ -1,6 +1,6 @@
 # Bước "Kiểm ảnh hưởng" cho like-senior
 
-Trạng thái: chờ duyệt.
+Trạng thái: đã duyệt ngày 2026-12-24. Kế hoạch: `docs/superpowers/plans/2026-12-24-impact-check.md`.
 
 ## Mục đích
 

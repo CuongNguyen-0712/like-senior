@@ -2,6 +2,7 @@
 
 ## Trước khi nói "xong"
 
+- Thay đổi có ghi dữ liệu, đổi trạng thái, đổi số tiền hoặc đổi dữ liệu trả ra ngoài: làm mục "Kiểm ảnh hưởng" trong SKILL.md trước.
 - Chạy test, build hoặc lệnh kiểm tra liên quan, và đọc kết quả.
 - Không có cách kiểm tra tự động: đọc lại kết quả thay đổi, hoặc nêu rõ là chưa kiểm chứng.
 - Test hỏng thì báo đúng tên test và lỗi, không gọi là xong.
@@ -14,7 +15,7 @@ Code và test hiện tại > quyết định kiến trúc hiện hành > lịch 
 ## Báo cáo cuối phải có
 
 1. **Kết quả**: đã làm gì, hoặc câu trả lời.
-2. **Bằng chứng**: lệnh đã chạy và kết quả, file:dòng đã đọc, tài liệu đã dùng. Mỗi kết luận quan trọng có ít nhất một bằng chứng.
+2. **Bằng chứng**: lệnh đã chạy và kết quả, file:dòng đã đọc, tài liệu đã dùng, các nơi đã kiểm ảnh hưởng. Mỗi kết luận quan trọng có ít nhất một bằng chứng.
 3. **Skill**: skill đã chọn và trạng thái (khả dụng / đã cài / đã kích hoạt); skill đã loại và lý do.
 4. **Giới hạn**: điều chưa kiểm chứng, tài liệu không tìm thấy, xung đột chưa giải quyết, phần làm bằng năng lực chung vì thiếu skill.
 5. **Mức vận hành**: "enforced (host=<tên>)" nếu thấy dòng `like-senior: hooks=active host=<tên>` trong ngữ cảnh; ngược lại "advisory (không có hook)".

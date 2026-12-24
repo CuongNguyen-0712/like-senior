@@ -11,7 +11,7 @@ Lõi không chứa đường dẫn của bất kỳ dự án cụ thể nào.
 
 - **Xác minh đường dẫn tồn tại trước khi đọc.** Đường dẫn trong project-map có thể đã cũ; đường dẫn không tồn tại thì ghi lại và bỏ qua.
 - **Giới hạn 3–5 tài liệu ở lượt đầu**, chọn theo topic của task.
-- Chỉ đọc thêm khi phát hiện dependency, và ghi lý do.
+- Chỉ đọc thêm khi phát hiện dependency, và ghi lý do. Dữ liệu vừa bị đổi là một dependency: ở bước 12, đọc tài liệu của những nơi khác dùng dữ liệu đó, kể cả khi đã đủ 3–5 tài liệu.
 - Không scan toàn repository nếu không cần.
 - Tài liệu dài: tìm phần liên quan rồi đọc phần đó.
 

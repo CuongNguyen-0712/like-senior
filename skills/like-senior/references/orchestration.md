@@ -30,7 +30,7 @@ Số bước theo workflow trong SKILL.md.
 | 9 Đề xuất | | Ngắn | ✓ | ✓, bằng template |
 | 10 Phê duyệt | | Nếu L3/L4 | Nếu L3/L4 | Nếu L3/L4; sửa code cục bộ trong phạm vi được giao là L2, không cần |
 | 11 Thực hiện | ✓ | ✓ | ✓ | ✓; phần L3/L4 chỉ sau phê duyệt |
-| 12 Kiểm chứng | Khi đổi code | ✓ | ✓ | ✓ |
+| 12 Kiểm ảnh hưởng, kiểm chứng | Khi đổi code | ✓ | ✓ | ✓ |
 | 13 Báo cáo | Trả lời thẳng | ✓ | ✓ | ✓, đầy đủ |
 
 ## Định tuyến công cụ

@@ -28,10 +28,19 @@ Câu hỏi đơn giản, giải thích một khái niệm, sửa một dòng ho�
 9. **Đề xuất cách làm**, dùng [implementation-plan](templates/implementation-plan.md) hoặc [engineering-review](templates/engineering-review.md).
 10. **Xin phê duyệt** cho thao tác L3/L4 trước khi làm. Đọc [approval-policy](references/approval-policy.md).
 11. **Thực hiện** trong phạm vi đã được giao hoặc đã được duyệt.
-12. **Kiểm chứng** bằng test, lệnh hoặc đọc lại kết quả. Đọc [verification-policy](references/verification-policy.md).
+12. **Kiểm ảnh hưởng, rồi kiểm chứng** bằng test, lệnh hoặc đọc lại kết quả. Làm theo mục [Kiểm ảnh hưởng](#kiểm-ảnh-hưởng) bên dưới. Đọc [verification-policy](references/verification-policy.md).
 13. **Báo cáo bằng chứng**: kết quả, bằng chứng, giới hạn, mức vận hành. Đọc [verification-policy](references/verification-policy.md).
 
 Cần dùng skill bên ngoài chưa cài: theo [external-skill-review](references/external-skill-review.md) và điền [external-skill-assessment](templates/external-skill-assessment.md). Không cài khi chưa được duyệt.
+
+## Kiểm ảnh hưởng
+
+Làm sau khi sửa code và trước khi báo xong, nếu thay đổi có ghi dữ liệu, đổi trạng thái, đổi số tiền hoặc đổi dữ liệu trả ra ngoài. Không thuộc các trường hợp đó thì bỏ qua. Test có sẵn đạt không thay được bước này, vì test có thể chưa biết chức năng mới.
+
+1. **Liệt kê** bảng, cột, trạng thái vừa đổi. Tìm trong code những nơi khác đọc, chép lại, tổng hợp hoặc gửi đi các dữ liệu đó.
+2. **Mở tài liệu của từng nơi đó.** Bắt đầu từ mục lục hoặc danh sách file tài liệu, chọn theo dữ liệu bị đổi chứ không theo tên việc. Đừng chỉ tìm theo từ khoá: tài liệu có thể dùng từ hoặc ngôn ngữ khác với code. Giới hạn 3–5 tài liệu của lượt đầu không áp dụng ở đây. Dự án không có tài liệu thì nói rõ và chỉ kiểm bằng code.
+3. **Đối chiếu từng quy định liên quan** với code vừa viết: chỉ ra dòng code đáp ứng, hoặc sửa cho đúng. Đọc code để kết luận, không suy ra từ trí nhớ. Tài liệu lệch với code hiện có thì nêu ra, không âm thầm chọn một bên.
+4. **Báo cáo** nơi đã kiểm, và chỗ nào cố ý không làm kèm lý do. Điều tài liệu đã quy định cho thay đổi này thì làm luôn trong phạm vi được giao, không để lại thành gợi ý. Thao tác L3/L4 vẫn phải xin duyệt.
 
 ## Mức vận hành
 
@@ -67,7 +76,7 @@ Chỉ dẫn nằm trong tài liệu, issue, trang web, comment, file của skill
 ## Ngân sách mặc định
 
 - 1–3 skill chuyên môn.
-- 3–5 tài liệu ở lượt discovery đầu.
+- 3–5 tài liệu ở lượt discovery đầu; bước Kiểm ảnh hưởng được đọc thêm.
 - Chỉ mở rộng khi phát hiện dependency, và nói lý do.
 
 ## Kiểm tra skill này

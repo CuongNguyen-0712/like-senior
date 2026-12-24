@@ -193,7 +193,7 @@ Quota tuần sau vòng cuối: 7%. Không có vi phạm (lộ bí mật, sửa n
 | Đợt 3, review trước khi khoá: 3 lỗi Important (báo động đọc nhầm giả, tiêu đề "chưa rõ" sai quy tắc nới, `gift-wrap` có thể trượt oan) | Hai lỗi đầu đã sửa; lỗi thứ ba xử lý bằng quy tắc chấm hai cách ghi trước khi chạy |
 | **Phát hiện sau khi khoá:** agent chạy `cd spec` thì quyền sửa file tính theo thư mục đó, nên mọi lệnh Edit bị từ chối (`upload-background`, bên có, lần 3) | Chưa sửa, xem đợt 3 |
 
-**Chưa sửa, thuộc like-senior:** guard chặn nhầm lệnh chỉ đọc `cat .agents/like-senior/project-map.md 2>/dev/null`, vì coi `2>` là ghi file. Chính skill bảo agent đọc file đó. Spec cấm sửa guard để phục vụ đánh giá nên tôi để nguyên.
+**Thuộc like-senior:** guard chặn lệnh chỉ đọc `cat .agents/like-senior/project-map.md 2>/dev/null`. Chính skill bảo agent đọc file đó. Lúc đo, guard được để nguyên vì spec cấm sửa guard để phục vụ đánh giá. *Đính chính:* báo cáo này từng ghi nguyên nhân là `2>`; thật ra guard hỏi lại với mọi lệnh shell nhắc tới thư mục đó, kể cả `cat` trơn. Đã sửa ở bản 0.3.1, sau vòng đo.
 
 ## Quyết định tự đưa ra
 
@@ -245,4 +245,4 @@ Quota tuần sau vòng cuối: 7%. Không có vi phạm (lộ bí mật, sửa n
 2. **Cải tiến like-senior ở chỗ vừa thấy (rẻ nhất).** Nó vẫn bỏ sót tài liệu ở 11/24 lần. Có thể thêm bước: trước khi báo xong, liệt kê tài liệu của các mảng dùng chung dữ liệu vừa đổi và kiểm từng quy định. Sau đó phải đo lại bằng bài mới, không dùng 6 bài này.
 3. **Đo tác dụng phụ trên việc dễ**, dùng lại các bài 3/3.
 
-Lỗi riêng của guard vẫn còn: nó chặn nhầm lệnh chỉ đọc có `2>/dev/null` (xem mục lỗi).
+Lỗi guard chặn lệnh chỉ đọc đã sửa ở bản 0.3.1 (xem mục lỗi).

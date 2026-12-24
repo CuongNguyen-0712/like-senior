@@ -1,5 +1,5 @@
 // Core guard patterns. A Pattern is {id, kind: "path"|"command", test(value) => boolean, reason, scope?}.
-// scope "write": path pattern checked on write-tool paths and on every shell command token, not on read tools.
+// scope "write": path pattern checked on write-tool paths and on every token of a shell command that may write, not on read tools.
 
 export const normPath = (p) => String(p).trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
 export const baseName = (p) => normPath(p).split('/').filter(Boolean).pop() ?? '';

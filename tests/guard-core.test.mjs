@@ -115,9 +115,9 @@ test('extra path patterns see command tokens too', () => {
 
 // Review fixes
 
-test('self-protect: any shell command touching .agents/like-senior/ asks', () => {
+test('self-protect: a shell command that may write to .agents/like-senior/ asks', () => {
   for (const command of ['rm .agents/like-senior/guard.json', 'mv x .agents/like-senior/guard.json',
-    'cp x .agents/like-senior/guard.json', "sed -i 's/a/b/' .agents/like-senior/guard.json", 'cat .agents/like-senior/project-map.md'])
+    'cp x .agents/like-senior/guard.json', "sed -i 's/a/b/' .agents/like-senior/guard.json"])
     asks({ command }, 'self-protect');
 });
 
@@ -165,4 +165,26 @@ test('secret-env: copying .env itself still asks', () => {
 test('destroy-rm: wrappers like sudo do not hide rm', () => {
   for (const command of ['sudo rm -rf /x', 'env FOO=1 rm -rf ~/x', 'nohup rm -rf /var/x'])
     asks({ command }, 'destroy-rm');
+});
+
+const MAP = '.agents/like-senior/project-map.md';
+
+test('self-protect: a shell line that only reads is allowed', () => {
+  for (const command of [`cat ${MAP}`, `cat ${MAP} 2>/dev/null`, `cat ${MAP} 2>&1`, `cat ${MAP} &>/dev/null`, `cat "${MAP}" > /dev/null 2>&1`,
+    `ls -la .agents/like-senior/; cat package.json`, `test -f ${MAP} && head -20 ${MAP} || echo none`, `cat ${MAP} | grep -n auth | wc -l`,
+    `ls -a\ncat ${MAP}`])
+    allows({ command });
+});
+
+test('self-protect: anything not surely a read still asks', () => {
+  for (const command of [`cat a > ${MAP}`, `cat a >> ${MAP}`, `cat a >| ${MAP}`, `cat a &> ${MAP}`, `cat a 2>${MAP}`, `cat a >& ${MAP}`,
+    `cat a 2>/dev/null > ${MAP}`, `cat a 2>/dev/null>${MAP}`, `cat a > /dev/null; rm ${MAP}`, `cat a & rm ${MAP}`, `cat a >/dev/null& rm ${MAP}`,
+    `cat a\nrm ${MAP}`, `cat a\rrm ${MAP}`, `cat $(rm ${MAP})`, `cat \`rm ${MAP}\``, `cat <(rm ${MAP})`, `cat a | tee ${MAP}`, `cat ${MAP} >&1x`,
+    `cat a > /dev/null/../../w/${MAP}`, `cat() { rm "$1"; }; cat ${MAP}`, `X=1 cat ${MAP}`, `sudo cat ${MAP}`, `find ${MAP} -delete`,
+    `sed -n 1p ${MAP}`, `git log --output=${MAP}`, `ls | xargs rm ${MAP}`, `./cat ${MAP}`, `cat <<E > ${MAP}`, `cat a \\> ${MAP}`])
+    asks({ command }, 'self-protect');
+});
+
+test('a read-only line still asks for secrets', () => {
+  asks({ command: `cat ${MAP} .env 2>/dev/null` }, 'secret-env');
 });

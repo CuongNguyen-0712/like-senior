@@ -42,7 +42,7 @@ Khi có dòng `like-senior: hooks=active host=<tên>`, guard chạy trước m�
 | `destroy-rm` | Xoá đệ quy (`rm -r`, `Remove-Item -Recurse`, `rmdir /s`…) vào đường dẫn tuyệt đối, `~`, `$HOME` hoặc có `..`; kể cả sau `sudo`, `env`, `nohup` |
 | `git-force-push` | Force push vào `main`, `master`, `HEAD`, hoặc không nêu nhánh |
 | `db-destroy` | `DROP TABLE/DATABASE/SCHEMA`, `TRUNCATE` khi lệnh có CLI cơ sở dữ liệu (`psql`, `mysql`, `sqlite3`, `sqlcmd`…) |
-| `self-protect` | Công cụ ghi vào `.agents/like-senior/`, hoặc lệnh shell nhắc tới thư mục đó mà không chắc chắn chỉ đọc (`cat`, `ls`, `head`, `grep` đơn giản được cho qua) |
+| `self-protect` | Công cụ ghi vào `.agents/like-senior/`, hoặc lệnh shell nhắc tới thư mục đó mà không chắc chắn chỉ đọc (`cat`, `ls`, `head`, `grep` đơn giản được cho qua); lệnh xoá, di chuyển hoặc thay chính thư mục đó hay `.agents` |
 | `project-force-push` | Force push vào nhánh dự án khai báo trong `guard.json` |
 | `project-prod-command` | Lệnh production dự án khai báo trong `guard.json` |
 | `project-secret-path` | Đường dẫn bí mật dự án khai báo trong `guard.json` |

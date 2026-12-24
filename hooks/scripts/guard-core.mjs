@@ -1,5 +1,5 @@
 // Pure decision function for the like-senior guard. No I/O.
-import { CORE_PATTERNS, baseName, normPath, segments } from './patterns.mjs';
+import { CORE_PATTERNS, baseName, normPath, splitLine } from './patterns.mjs';
 
 const COPY_CMDS = new Set(['cp', 'copy', 'copy-item', 'cpi']);
 const CREATE_CMDS = new Set(['touch', 'new-item', 'ni']);
@@ -7,8 +7,9 @@ const CREATE_CMDS = new Set(['touch', 'new-item', 'ni']);
 // Paths a shell line only creates or overwrites (cp destination, touch), so they are not read.
 // Lets `cp .env.example .env` through; `cp .env x` still reads .env.
 function writeOnlyDests(command) {
+  if (/(?<![<>])&/.test(command.replaceAll('&&', ';'))) return []; // a lone & may start a command that reads
   const out = [];
-  for (const tok of segments(command)) {
+  for (const tok of splitLine(command)) {
     const name = baseName(tok[0] ?? '').toLowerCase();
     const pos = tok.slice(1).filter((a) => !a.startsWith('-'));
     if (COPY_CMDS.has(name) && pos.length >= 2) out.push(pos.at(-1));
@@ -61,7 +62,8 @@ export function evaluate(call, extra = []) {
     const hit =
       p.kind === 'command'
         ? command !== '' && p.test(command)
-        : (p.scope === 'write' ? writeValues : readValues).some((v) => p.test(v));
+        : (p.scope === 'write' ? writeValues : readValues).some((v) => p.test(v)) ||
+          (command !== '' && p.testCommand?.(command) === true);
     if (hit) return { decision: 'ask', id: p.id, reason: p.reason };
   }
   return { decision: 'allow' };

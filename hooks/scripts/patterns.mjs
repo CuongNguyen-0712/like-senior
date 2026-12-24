@@ -1,21 +1,32 @@
-// Core guard patterns. A Pattern is {id, kind: "path"|"command", test(value) => boolean, reason, scope?}.
+// Core guard patterns. A Pattern is {id, kind: "path"|"command", test(value) => boolean, reason, scope?, testCommand?}.
+// testCommand: extra check of a path pattern on the whole shell line.
 // scope "write": path pattern checked on write-tool paths and on every token of a shell command that may write, not on read tools.
 
 export const normPath = (p) => String(p).trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
 export const baseName = (p) => normPath(p).split('/').filter(Boolean).pop() ?? '';
 
-// Split a shell line into simple commands, each a list of unquoted tokens.
-export function segments(command) {
-  return String(command)
-    .split(/&&|\|\||[;|\n]/)
+// Where one simple command ends. Shells disagree on `&>` (dash ends the command there, bash redirects) and quotes are
+// not tracked, so a line is split in every way and a detector looks at all the results.
+const SEPARATORS = [/&&|\|\||[;|\n]/, /&&|\|\||[;|\n]|(?<![<>])&(?!>)/, /&&|\|\||[;|\n]|(?<![<>])&/];
+
+const split = (command, separator) =>
+  String(command)
+    .split(separator)
     .map((s) => stripWrappers((s.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((t) => t.replace(/^["']|["']$/g, ''))))
     .filter((t) => t.length);
-}
+
+// One plain reading of the line, each command once.
+export const splitLine = (command) => split(command, SEPARATORS[0]);
+
+// Split a shell line into simple commands, each a list of unquoted tokens; the same command can appear more than once.
+export const segments = (command) => SEPARATORS.flatMap((re) => split(command, re));
 
 // `sudo rm …`, `env A=1 rm …`, `nohup git push …` → the real command first.
 const WRAPPERS = new Set(['sudo', 'doas', 'env', 'command', 'nohup', 'xargs', 'time', 'exec', 'nice']);
 function stripWrappers(tok) {
   let i = 0;
+  // `>/dev/null rm …`: redirects may come before the command.
+  for (let m; i < tok.length && (m = /^(?:\d*|&)(?:>>|>\||>&|<>|>|<)(.*)$/.exec(tok[i])); ) i += m[1] === '' ? 2 : 1;
   while (i < tok.length && (WRAPPERS.has(tok[i]) || /^\w+=/.test(tok[i]) || (i > 0 && WRAPPERS.has(tok[i - 1]) && tok[i].startsWith('-')))) i++;
   return tok.slice(i);
 }
@@ -61,6 +72,12 @@ export function makeForcePushTest(branches) {
       return force && (dest.length === 0 || dest.some((d) => d === 'HEAD' || set.has(d)));
     });
 }
+
+// Commands that remove, move or replace a folder named without a trailing slash. `.agents` holds the project config.
+const REPLACERS = new Set([...RM_NAMES, 'mv', 'move', 'move-item', 'mi', 'ren', 'rename', 'rename-item', 'rni', 'cp', 'copy', 'copy-item', 'cpi', 'ln', 'rsync']);
+const CONFIG_DIR = /(^|\/)\.agents(\/like-senior)?(\/\*?)?$/;
+const replacesConfigDir = (command) =>
+  segments(command).some((tok) => REPLACERS.has(baseName(tok[0]).toLowerCase()) && tok.slice(1).some((a) => CONFIG_DIR.test(normPath(a))));
 
 const DB_CLIS = new Set(['psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd', 'mongosh', 'clickhouse-client', 'duckdb', 'cockroach']);
 const DESTRUCTIVE_SQL = /\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE\s+(TABLE\s+)?[\w"`.[]+)/i;
@@ -109,6 +126,7 @@ export const CORE_PATTERNS = [
     kind: 'path',
     scope: 'write',
     test: (v) => /(^|\/)\.agents\/like-senior\//.test(normPath(v)),
+    testCommand: replacesConfigDir,
     reason: 'ghi vào cấu hình like-senior của dự án (.agents/like-senior/)',
   },
 ];

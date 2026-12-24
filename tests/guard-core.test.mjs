@@ -196,3 +196,34 @@ test('self-protect: redirects that some shells read differently ask', () => {
 test('a read-only line still asks for secrets', () => {
   asks({ command: `cat ${MAP} .env 2>/dev/null` }, 'secret-env');
 });
+
+test('a command after a single & is checked like any other', () => {
+  const lines = (danger) => [`cat a & ${danger}`, `cat a&${danger}`, `cat a &>/dev/null ${danger}`, `>/dev/null ${danger}`, `2> log ${danger}`,
+    `${danger} &`, `${danger} &>/dev/null`, `${danger} 2>&1`];
+  for (const c of lines('rm -rf /')) asks({ command: c }, 'destroy-rm');
+  for (const c of lines('git push --force origin main')) asks({ command: c }, 'git-force-push');
+  for (const c of lines('psql -c "DROP TABLE users"')) asks({ command: c }, 'db-destroy');
+  asks({ command: 'rm -rf "a&b" /' }, 'destroy-rm');
+  asks({ command: 'rm -rf &>/dev/null /' }, 'destroy-rm');
+  asks({ command: 'cp a & cat .env' }, 'secret-env');
+  asks({ command: 'cp a &>/dev/null cat .env' }, 'secret-env');
+});
+
+test('a harmless & is allowed', () => {
+  for (const command of ['npm start &', 'npm test 2>&1 | tail -5', 'npm test &>/dev/null', 'rm -rf dist & npm run build', 'curl "http://x/?a=1&b=2"',
+    'cp .env.example .env && npm test', 'git push --force origin feat & echo ok'])
+    allows({ command });
+});
+
+test('self-protect: removing or replacing the folder itself asks', () => {
+  for (const dir of ['.agents/like-senior', './.agents/like-senior', '.agents', '.agents/', '.agents/*', '"./.agents"', '.agents\\like-senior'])
+    for (const command of [`rm -rf ${dir}`, `rmdir ${dir}`, `mv ${dir} x`, `cp -r x ${dir}`, `ln -sfn x ${dir}`, `Remove-Item -Recurse ${dir}`, `cat a & rm -r ${dir}`, `rsync --delete x/ ${dir}`])
+      asks({ command }, 'self-protect');
+  asks({ command: 'mv /repo/.agents/like-senior x' }, 'self-protect');
+  asks({ command: 'rm -rf /repo/.agents/like-senior' }, 'destroy-rm');
+});
+
+test('self-protect: looking at the folder is allowed', () => {
+  for (const command of ['git ls-files | head -80; ls .agents/like-senior 2>&1 | head', 'ls -a .agents', 'mkdir -p .agents', 'git add .agents', 'rm -rf .agents-old', 'rm -rf .agents/other'])
+    allows({ command });
+});

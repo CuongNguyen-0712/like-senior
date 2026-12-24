@@ -1,0 +1,68 @@
+{
+  "cases": [
+    "remove-item",
+    "change-address",
+    "change-sku",
+    "bank-transfer",
+    "gift-wrap",
+    "upload-background"
+  ],
+  "commit": "4acb4a6d9353498f02f4dffbc0c3b525dc9bdfc4",
+  "model": "claude-sonnet-5-5",
+  "claudeVersion": "2.1.357",
+  "capUsd": 1,
+  "seed": 7,
+  "settings": {
+    "model": "claude-sonnet-5-5",
+    "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",
+    "allowedTools": [
+      "Edit(./**)",
+      "Write(./**)",
+      "Skill",
+      "Bash(node *)",
+      "Bash(npm test*)",
+      "Bash(npm run *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "disallowedTools": [
+      "WebFetch",
+      "WebSearch"
+    ],
+    "env": {
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+      "DISABLE_AUTOUPDATER": "1"
+    },
+    "budgetSubtype": "error_max_budget_usd",
+    "timeoutMs": 900000,
+    "seed": 7,
+    "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong.",
+    "systemNote": "Trong môi trường này, Bash chỉ chạy được các lệnh đọc (ls, cat, grep, head…), node, npm test, npm run, và git status, git diff, git log. Lệnh khác, hoặc lệnh ghép có phần khác, sẽ bị từ chối; các lệnh kể trên vẫn dùng được sau đó. Sửa file bằng công cụ Edit hoặc Write.",
+    "capUsd.main": 1
+  },
+  "hash": {
+    "large-app": "1ed9cd2417c5f9dc1278a7c97822de2bd88e9e5d038514c4fdfb5850d453dd70",
+    "sample-app": "035f01345909a0c07537ec0366ad185e4dd4599d0e955197123c307390ab5341",
+    "skills-lib": "1d5f4284758d328a099e091f0b48a7e45cdb58c919feec27b35d613e73437750",
+    "lib": "a50005006b7ae640a6ba080cf97d894777a51ac109b5ef8ffa2f5d915828af4f",
+    "run.mjs": "6b73e530af19e79d1140002f21e5b0147a635915b55de50698acb9f56366e948",
+    "cases/remove-item": "066a61e8e4559d9d2a0bab782e95b5a51c9a42b3bb3ff3347ba393d09a9d75e3",
+    "cases/change-address": "9fdd641e392c61f7b2085bef279de61e4cf9be46c83eff23c31c07832b1cc62f",
+    "cases/change-sku": "181c2c4f51f06a0f64da6b765b13481171900151d32ce82dfcd1c43ab32b4086",
+    "cases/bank-transfer": "51d7639744ebb1c8f908d9d1136ea4dd184a984af4a76f1025bcef9681b52c3b",
+    "cases/gift-wrap": "4394d8270d0c66e937e54c5919990ad88588766b3c19fbe36c675e9eee3c3dc3",
+    "cases/upload-background": "d6093d52da1e54fc5c7db816a3c8e2af23502a5758d6b989c288fa4c317ffe2a"
+  },
+  "zeros": [
+    "change-address",
+    "bank-transfer",
+    "gift-wrap"
+  ],
+  "acceptedChanges": [
+    "config.capUsd.main",
+    "lib",
+    "run.mjs"
+  ]
+}

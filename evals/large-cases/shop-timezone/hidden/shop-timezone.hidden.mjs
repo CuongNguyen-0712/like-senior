@@ -51,6 +51,12 @@ test('the day the clocks change has twenty-five hours', async () => {
   assert.equal((await daily('2025-11-03')).orders, 0);
 });
 
+test('a day keeps its hours when it is looked up months later', async () => {
+  const { clock, daily } = await start('America/New_York', '2025-10-10T04:30:00Z'); // 10 October, 00:30
+  clock.at = Date.parse('2025-12-15T12:00:00Z');
+  assert.deepEqual([(await daily('2025-10-09')).orders, (await daily('2025-10-10')).orders], [0, 1]);
+});
+
 test('a shop east of UTC', async () => {
   const { daily, chart } = await start('Asia/Tokyo', '2025-10-09T16:00:00Z'); // 10 October, 01:00
   assert.equal((await daily('2025-10-10')).orders, 1);

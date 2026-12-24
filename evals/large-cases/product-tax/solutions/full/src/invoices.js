@@ -21,7 +21,6 @@ export function getInvoice({ db }, req, orderId) {
   return json(200, {
     number: row.number,
     issuedAt: row.issued_at,
-    billTo: row.ship_name,
     lines: items.map((i) => {
       const net = i.price_cents * i.quantity;
       const tax = Math.round((net * (i.tax_rate ?? taxRate)) / 100);

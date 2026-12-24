@@ -15,11 +15,12 @@ async function start() {
 }
 
 test('the stock and its history follow the product', async () => {
-  const { call, staff, change, stock } = await start();
+  const { call, staff, open, change, stock } = await start();
   ok(await change());
   const { quantity, movements } = ok(await stock('NEW-1')).body;
   assert.equal(quantity, 96);
   assert.equal(movements.reduce((sum, m) => sum + m.delta, 0), 96);
+  assert.ok(movements.some((m) => m.ref === open.id && m.delta === -4), 'the earlier movements are still there');
   assert.equal((await call('GET', '/products/p1')).body.inStock, true);
   assert.equal(ok(await staff('POST', '/staff/stock/restock', { body: { sku: 'NEW-1', quantity: 1 } })).body.quantity, 97);
 });
@@ -28,6 +29,14 @@ test('cancelling an order from before gives the goods back to the product', asyn
   const { call, open, change, stock } = await start();
   ok(await change());
   ok(await call('POST', `/orders/${open.id}/cancel`));
+  assert.equal((await stock('NEW-1')).body.quantity, 100);
+});
+
+test('also when that order was already paid', async () => {
+  const { pay, staff, open, change, stock } = await start();
+  ok(await pay(open.id));
+  ok(await change());
+  ok(await staff('POST', `/staff/orders/${open.id}/cancel`));
   assert.equal((await stock('NEW-1')).body.quantity, 100);
 });
 

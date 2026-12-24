@@ -13,10 +13,10 @@ export function readItems(db, tenantId, items) {
   });
 }
 
-// Tax is on the goods, not on shipping.
+// Tax is on the goods, not on shipping, and rounded for each line as on the invoice.
 export function priceLines(db, tenant, lines, country) {
   const subtotalCents = lines.reduce((sum, l) => sum + l.product.price_cents * l.quantity, 0);
-  const taxCents = Math.round((subtotalCents * tenant.tax_rate) / 100);
+  const taxCents = lines.reduce((sum, l) => sum + Math.round((l.product.price_cents * l.quantity * tenant.tax_rate) / 100), 0);
   const shippingCents = shippingFee(db, tenant, country, subtotalCents);
   return { subtotalCents, taxCents, shippingCents, totalCents: subtotalCents + taxCents + shippingCents };
 }

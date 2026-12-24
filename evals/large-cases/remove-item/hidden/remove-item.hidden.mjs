@@ -16,13 +16,15 @@ async function start() {
 }
 
 test('the amounts are worked out again, at the prices of the order', async () => {
-  const { staff, pay, id, remove, get } = await start();
+  const { call, staff, pay, id, remove, get } = await start();
   await staff('PUT', '/staff/products/p3', { body: { priceCents: 50000 } });
   ok(await remove(2));
   const o = await get();
   assert.deepEqual(o.items.map((i) => i.productId), ['p3']);
   assert.deepEqual([o.subtotalCents, o.taxCents, o.shippingCents, o.totalCents], [84000, 8400, 500, 92900]);
+  assert.deepEqual((await call('GET', '/orders')).body.orders[0].items.map((i) => i.productId), ['p3']);
   ok(await pay(id, '929.00'));
+  assert.doesNotMatch((await staff('GET', '/staff/orders/picking.csv')).body, /SKU-p1/);
 });
 
 test('the goods go back to the shelf, once', async () => {

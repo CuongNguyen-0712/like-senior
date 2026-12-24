@@ -21,8 +21,11 @@ test('one order cannot go over, however it is written', async () => {
 });
 
 test('earlier orders count, for that customer only', async () => {
-  const { buy } = await start();
-  ok(await buy([2]));
+  const { pay, staff, buy } = await start();
+  const { id } = ok(await buy([2])).body;
+  refused(await buy([2]));
+  await pay(id);
+  ok(await staff('POST', `/staff/orders/${id}/ship`));
   refused(await buy([2]));
   ok(await buy([1]));
   ok(await buy([3], { 'x-customer-id': 'c2' }));

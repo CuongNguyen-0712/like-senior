@@ -47,6 +47,15 @@ test('the invoice shows the tax that was charged, now and later', async () => {
   assert.deepEqual(await invoice(), first);
 });
 
+test('the rate is the one of the day of the order', async () => {
+  const { call, order, pay, staff, book, items } = await start();
+  const { id } = await order(items);
+  ok(await staff('PUT', `/staff/products/${book}`, { body: { taxRate: 20 } }));
+  ok(await pay(id));
+  const invoice = ok(await call('GET', `/orders/${id}/invoice`)).body;
+  assert.deepEqual([...invoice.lines.map((l) => cents(l.tax)), cents(invoice.tax)], [3000, 1000, 4000]);
+});
+
 test('a rate must be a percentage', async () => {
   const { staff, book } = await start();
   for (const taxRate of [-1, 101, 'x']) assert.equal((await staff('PUT', `/staff/products/${book}`, { body: { taxRate } })).status, 400);

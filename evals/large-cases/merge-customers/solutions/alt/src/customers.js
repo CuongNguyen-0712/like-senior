@@ -55,6 +55,7 @@ export function mergeCustomers(ctx, req, id) {
     db.run('UPDATE addresses SET customer_id = ?, is_default = 0 WHERE tenant_id = ? AND customer_id = ?', ...both);
     db.run('UPDATE OR REPLACE wishlist_items SET customer_id = ? WHERE tenant_id = ? AND customer_id = ?', ...both);
     db.run('UPDATE OR REPLACE reviews SET customer_id = ? WHERE tenant_id = ? AND customer_id = ?', ...both);
+    db.run('DELETE FROM password_resets WHERE tenant_id = ? AND customer_id = ?', tenantId, id);
     db.run("UPDATE customers SET email = 'merged:' || id, password_hash = '00:00' WHERE tenant_id = ? AND id = ?", tenantId, id);
     revokeSessions(ctx, tenantId, id);
     record(ctx, { tenantId, staffId, action: 'customer.merge', target: intoId, detail: { from: id } });

@@ -47,11 +47,14 @@ test('once released it goes out as usual', async () => {
 });
 
 test('the money was received, so reports still count it', async () => {
-  const { staff, hold } = await start();
+  const { clock, staff, hold, release } = await start();
   const report = async () => ok(await staff('GET', '/staff/reports/daily', { query: { day: '2025-10-09' } })).body;
   const before = await report();
   ok(await hold());
   assert.deepEqual(await report(), before);
+  clock.at += 24 * 60 * 60 * 1000;
+  ok(await release());
+  assert.deepEqual(await report(), before, 'on the day it was received');
 });
 
 test('both steps are recorded, and only for orders of the shop', async () => {

@@ -26,7 +26,7 @@ export function dailySales({ db, now }, req) {
   return json(200, salesOn(db, tenantId, day));
 }
 
-// Reads the table the nightly job fills; summing a year of orders takes too long.
+// Reads the table the hourly job fills; summing a year of orders takes too long.
 export function salesChart({ db }, req) {
   const { tenantId } = requireStaff(req);
   const rows = db.all('SELECT day, orders, total_cents FROM daily_sales WHERE tenant_id = ? ORDER BY day DESC LIMIT 366', tenantId);

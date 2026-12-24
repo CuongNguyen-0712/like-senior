@@ -12,6 +12,7 @@ async function start() {
   const ctx = setup();
   const { call, db } = ctx;
   addCustomer(db, 't1', 'c2', 'an.cu@example.com');
+  db.run("UPDATE addresses SET street = '9 Trần Phú' WHERE id = 'a-t1-c2'");
   addShop(db, 't2');
   addCustomer(db, 't2', 'c2', 'khac@example.com');
   db.run("INSERT INTO points (tenant_id, customer_id, delta, reason, ref, created_at) VALUES ('t2', 'c2', 7, 'order', 'o-x', 1)");
@@ -70,6 +71,17 @@ test('the old account is closed', async () => {
   ok(await login('an@example.com'));
 });
 
+test('a password reset does not open it again', async () => {
+  const { call, mails, work, merge } = await start();
+  await call('POST', '/auth/forgot', { body: { email: 'an.cu@example.com' } });
+  await work();
+  const token = /: (\S+)\n/.exec(mails.at(-1).text)[1];
+  ok(await merge());
+  const res = await call('POST', '/auth/reset', { body: { token, password: 'matkhau-moi' } });
+  assert.ok(res.status < 500);
+  assert.ok(!res.body?.accessToken, 'no session for a closed account');
+});
+
 test('another shop is not touched, bad requests change nothing, and it is recorded', async () => {
   const { call, staff, merge } = await start();
   refused(await merge('c2', 'c2'));
@@ -77,7 +89,9 @@ test('another shop is not touched, bad requests change nothing, and it is record
   refused(await merge('c9', 'c1'));
   ok(await call('GET', '/me', { headers: OLD }));
   ok(await merge());
-  assert.equal((await call('GET', '/me/points', { headers: { ...OLD, 'x-tenant-id': 't2' } })).body.balance, 7);
+  const elsewhere = { headers: { ...OLD, 'x-tenant-id': 't2' } };
+  assert.equal((await call('GET', '/me/points', elsewhere)).body.balance, 7);
+  assert.equal((await call('GET', '/me/addresses', elsewhere)).body.addresses.length, 1);
   assert.equal((await call('GET', '/me/points')).body.balance, 0);
   await audited(staff, 0);
 });

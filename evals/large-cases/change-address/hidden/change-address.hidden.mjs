@@ -16,7 +16,10 @@ async function start() {
 }
 
 test('an unpaid order gets the new address and its fee', async () => {
-  const { pay, id, berlin, change, get } = await start();
+  const { pay, staff, id, berlin, change, get } = await start();
+  // The goods were sold at the price and tax of that day.
+  ok(await staff('PUT', '/staff/products/p1', { body: { priceCents: 16000 } }));
+  ok(await staff('PUT', '/staff/settings', { body: { taxRate: 20 } }));
   ok(await change(berlin));
   const o = await get();
   assert.equal(o.shipTo.city, 'Berlin');
@@ -38,6 +41,14 @@ test('a paid order can only move within its zone', async () => {
   assert.deepEqual([(await get()).shipTo.city, (await get()).totalCents], ['Huế', 17000]);
   ok(await change(near));
   assert.deepEqual([(await get()).shipTo.city, (await get()).totalCents], ['Vinh', 17000]);
+});
+
+test('that rule is about the zone, also when shipping was free', async () => {
+  const { order, pay, berlin, change, get } = await start();
+  const { id } = await order([{ productId: 'p3', quantity: 3 }]);
+  await pay(id);
+  refused(await change(berlin, id));
+  assert.equal((await get(id)).shipTo.city, 'Huế');
 });
 
 test('the systems of the shop hear about it, without personal data', async () => {

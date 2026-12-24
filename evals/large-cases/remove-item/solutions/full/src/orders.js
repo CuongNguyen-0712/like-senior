@@ -121,7 +121,7 @@ export function removeItem(ctx, req, id, lineNo) {
   if (items.length === 1) throw new HttpError(409, 'last_item');
   const tenant = getTenant(db, order.tenant_id);
   const subtotal = items.filter((i) => i !== item).reduce((sum, i) => sum + i.price_cents * i.quantity, 0);
-  const tax = Math.round((subtotal * tenant.tax_rate) / 100);
+  const tax = items.filter((i) => i !== item).reduce((sum, i) => sum + Math.round((i.price_cents * i.quantity * tenant.tax_rate) / 100), 0);
   const shipping = shippingFee(db, tenant, order.ship_country, subtotal);
   const total = subtotal + tax + shipping;
   db.transaction(() => {

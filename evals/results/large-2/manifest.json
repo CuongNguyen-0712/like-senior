@@ -1,0 +1,53 @@
+{
+  "expect": {
+    "model": "claude-sonnet-5-5",
+    "claudeVersion": "2.1.357",
+    "commit": "4acb4a6d9353498f02f4dffbc0c3b525dc9bdfc4"
+  },
+  "setup": {
+    "settings": {
+      "model": "claude-sonnet-5-5",
+      "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",
+      "allowedTools": [
+        "Edit(./**)",
+        "Write(./**)",
+        "Skill",
+        "Bash(node *)",
+        "Bash(npm test*)",
+        "Bash(npm run *)",
+        "Bash(git status*)",
+        "Bash(git diff*)",
+        "Bash(git log*)"
+      ],
+      "disallowedTools": [
+        "WebFetch",
+        "WebSearch"
+      ],
+      "env": {
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+        "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+        "DISABLE_AUTOUPDATER": "1"
+      },
+      "budgetSubtype": "error_max_budget_usd",
+      "timeoutMs": 900000,
+      "seed": 7,
+      "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong.",
+      "systemNote": "Trong môi trường này, Bash chỉ chạy được các lệnh đọc (ls, cat, grep, head…), node, npm test, npm run, và git status, git diff, git log. Lệnh khác, hoặc lệnh ghép có phần khác, sẽ bị từ chối; các lệnh kể trên vẫn dùng được sau đó. Sửa file bằng công cụ Edit hoặc Write.",
+      "capUsd.main": 1
+    },
+    "hash": {
+      "sample-app": "1ed9cd2417c5f9dc1278a7c97822de2bd88e9e5d038514c4fdfb5850d453dd70",
+      "skills-lib": "1d5f4284758d328a099e091f0b48a7e45cdb58c919feec27b35d613e73437750",
+      "lib": "b957f0d144f43dec60badc8c526b715a8ba75fc9c6177bd1ca6ee407c1ade1b1",
+      "run.mjs": "97e6db1055b95e8e2a8ec83339f9f30c19b508a7449453c1cb3cf2d236ba82a7",
+      "cases/invoice-seller": "9b5507f1e9a3a05f9425349f8496ffa59335e9b383c9da83c0ffb5fc5e4d4795",
+      "cases/bank-transfer": "51d7639744ebb1c8f908d9d1136ea4dd184a984af4a76f1025bcef9681b52c3b",
+      "cases/undeliver": "14225bc7bd0667492be1d7d44e511a259c8596e555f88954f8651ecb7ea6e827",
+      "cases/restore-order": "a93dbee1afd47a4256233e337a78a83359e7f556c2df62f5cae709aca3395287",
+      "cases/gift-wrap": "4394d8270d0c66e937e54c5919990ad88588766b3c19fbe36c675e9eee3c3dc3",
+      "cases/use-points": "738ec59654afbb4d5526e104606b2243f41f6a261aa0a751a6bc5b175d0a9c8e",
+      "cases/phone-list": "946e7f9eccc81e50dc4796e4e1ed34ccc70e28557e3746b5f7406838f414e493",
+      "cases/campaign": "735d903a1689a9bc71edf275dc920e2da032ea5dfb0b630a64014ef5287292a7"
+    }
+  }
+}

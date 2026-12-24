@@ -1,6 +1,6 @@
 # like-senior: bộ bài khó hơn trên dự án mẫu lớn hơn
 
-**Ngày:** 2026-12-23 · **Trạng thái:** người dùng chọn hướng này sau `evals/results/BAO-CAO.md`; chi tiết là đề xuất của người viết · **Bổ sung cho:** `2026-12-22-skill-evaluation-thin-slice-design.md`
+**Ngày:** 2026-12-23 · **Trạng thái:** đã làm, dừng ở bước 4 vì không đủ bài (3/6), xem `evals/results/BAO-CAO.md` · **Bổ sung cho:** `2026-12-22-skill-evaluation-thin-slice-design.md`
 
 ## Vì sao
 

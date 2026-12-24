@@ -35,12 +35,12 @@ Cần dùng skill bên ngoài chưa cài: theo [external-skill-review](reference
 
 ## Kiểm ảnh hưởng
 
-Làm sau khi sửa code và trước khi báo xong, nếu thay đổi có ghi dữ liệu, đổi trạng thái, đổi số tiền hoặc đổi dữ liệu trả ra ngoài. Không thuộc các trường hợp đó thì bỏ qua. Test có sẵn đạt không thay được bước này, vì test có thể chưa biết chức năng mới.
+Làm sau khi sửa code và trước khi báo xong, nếu thay đổi làm khác đi dữ liệu được ghi, trạng thái, số tiền hoặc dữ liệu trả ra ngoài. Refactor giữ nguyên hành vi và việc không đụng dữ liệu thì bỏ qua. Task chỉ review thì dùng các bước này để tìm thiếu sót và báo lại, không sửa code. Test có sẵn đạt không thay được bước này, vì test có thể chưa biết chức năng mới.
 
-1. **Liệt kê** bảng, cột, trạng thái vừa đổi. Tìm trong code những nơi khác đọc, chép lại, tổng hợp hoặc gửi đi các dữ liệu đó.
+1. **Liệt kê** bảng, cột, trạng thái vừa đổi. Tìm trong code những nơi khác đọc, chép lại, tổng hợp hoặc gửi đi các dữ liệu đó; chỉ xét nơi dùng trực tiếp. Không có nơi nào thì ghi một câu và dừng.
 2. **Mở tài liệu của từng nơi đó.** Bắt đầu từ mục lục hoặc danh sách file tài liệu, chọn theo dữ liệu bị đổi chứ không theo tên việc. Đừng chỉ tìm theo từ khoá: tài liệu có thể dùng từ hoặc ngôn ngữ khác với code. Giới hạn 3–5 tài liệu của lượt đầu không áp dụng ở đây. Dự án không có tài liệu thì nói rõ và chỉ kiểm bằng code.
-3. **Đối chiếu từng quy định liên quan** với code vừa viết: chỉ ra dòng code đáp ứng, hoặc sửa cho đúng. Đọc code để kết luận, không suy ra từ trí nhớ. Tài liệu lệch với code hiện có thì nêu ra, không âm thầm chọn một bên.
-4. **Báo cáo** nơi đã kiểm, và chỗ nào cố ý không làm kèm lý do. Điều tài liệu đã quy định cho thay đổi này thì làm luôn trong phạm vi được giao, không để lại thành gợi ý. Thao tác L3/L4 vẫn phải xin duyệt.
+3. **Đối chiếu từng quy định liên quan** với code vừa viết: chỉ ra dòng code đáp ứng, hoặc sửa cho đúng. Đọc code để kết luận, không suy ra từ trí nhớ. Tài liệu lệch với code hiện có thì nêu ra, nói rõ code mới theo bên nào và vì sao.
+4. **Báo cáo** nơi đã kiểm, và chỗ nào cố ý không làm kèm lý do. Phần cần có để chính thay đổi này đúng quy định thì thuộc phạm vi được giao, kể cả ở module khác: làm luôn, không để lại thành gợi ý. Lỗi có sẵn hoặc việc không do thay đổi này gây ra thì chỉ nêu. Đổi API công khai ngoài yêu cầu, xoá file và thao tác L3/L4 vẫn phải hỏi.
 
 ## Mức vận hành
 

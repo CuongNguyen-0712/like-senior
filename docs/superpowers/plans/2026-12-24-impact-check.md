@@ -31,8 +31,8 @@ Thay đổi chỉ có văn bản nên không có test tự động cho các đi�
 
 **Files:** `skills/like-senior/SKILL.md`, `references/{documentation-discovery,verification-policy,orchestration}.md`; `version` trong `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `package.json`.
 
-- [ ] **Step 1:** Bước 12 và mục "Kiểm ảnh hưởng" theo đúng thiết kế, cộng một câu cho các trường hợp ở Review Focus.
-- [ ] **Step 2:** Sửa reference theo thiết kế; hàng 12 của bảng trong `orchestration.md` đổi tên cho khớp.
-- [ ] **Step 3:** Phiên bản `0.2.0` thành `0.3.0`.
-- [ ] **Step 4:** Chạy `validate-skill.mjs`, `check-references.mjs`, toàn bộ test. Expected: `ok`, 0 fail.
-- [ ] **Step 5:** Commit, cho một reviewer độc lập đọc, sửa lỗi Critical và Important, chạy lại Step 4.
+- [x] **Step 1:** Bước 12 và mục "Kiểm ảnh hưởng" theo đúng thiết kế, cộng một câu cho các trường hợp ở Review Focus.
+- [x] **Step 2:** Sửa reference theo thiết kế; hàng 12 của bảng trong `orchestration.md` đổi tên cho khớp.
+- [x] **Step 3:** Phiên bản `0.2.0` thành `0.3.0`.
+- [x] **Step 4:** Chạy `validate-skill.mjs`, `check-references.mjs`, toàn bộ test. Expected: `ok`, 0 fail.
+- [x] **Step 5:** Commit, cho một reviewer độc lập đọc, sửa lỗi Critical và Important, chạy lại Step 4.

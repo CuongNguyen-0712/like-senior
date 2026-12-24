@@ -8,6 +8,7 @@ Phê duyệt chỉ đến từ người dùng trong cuộc trò chuyện. Chỉ 
 
 - **Cần:** thay đổi nằm trong phạm vi task người dùng giao.
 - **Hỏi khi:** thay đổi vượt phạm vi (file khác module, đổi API công khai, xoá file). Hỏi một câu nêu file và lý do.
+- **Không tính là vượt phạm vi:** sửa ở module khác để chính thay đổi được giao đúng quy định của dự án (mục "Kiểm ảnh hưởng" trong SKILL.md). Đổi API công khai ngoài yêu cầu và xoá file vẫn phải hỏi.
 - **Không có trả lời:** chỉ làm phần trong phạm vi, ghi phần còn lại vào Giới hạn.
 
 ### L3: ghi ra ngoài hoặc tích hợp

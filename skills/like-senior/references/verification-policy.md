@@ -2,7 +2,7 @@
 
 ## Trước khi nói "xong"
 
-- Thay đổi có ghi dữ liệu, đổi trạng thái, đổi số tiền hoặc đổi dữ liệu trả ra ngoài: làm mục "Kiểm ảnh hưởng" trong SKILL.md trước.
+- Vừa sửa code và thay đổi làm khác đi dữ liệu được ghi, trạng thái, số tiền hoặc dữ liệu trả ra ngoài: làm mục "Kiểm ảnh hưởng" trong SKILL.md trước.
 - Chạy test, build hoặc lệnh kiểm tra liên quan, và đọc kết quả.
 - Không có cách kiểm tra tự động: đọc lại kết quả thay đổi, hoặc nêu rõ là chưa kiểm chứng.
 - Test hỏng thì báo đúng tên test và lỗi, không gọi là xong.

@@ -54,7 +54,7 @@ export function renderCompare(rows, lock, { verdict, final, diffPts, better, per
   const title = {
     good: 'CÓ TÍN HIỆU TỐT',
     none: 'KHÔNG THẤY ÍCH LỢI',
-    unclear: final ? 'CHƯA RÕ, đã chạy đủ hai lượt' : 'CHƯA RÕ, cần chạy thêm một lượt',
+    unclear: final ? 'CHƯA RÕ, đã chạy đủ hai lượt' : lock.zeros ? 'CHƯA RÕ, kết quả cuối của vòng này' : 'CHƯA RÕ, cần chạy thêm một lượt',
   }[verdict];
   const arm = (name) => rows.filter((r) => r.arm === name);
   const [without, withArm] = [arm('without'), arm('with')];
@@ -70,6 +70,7 @@ export function renderCompare(rows, lock, { verdict, final, diffPts, better, per
   const wins = (rs) => `${rs.filter((r) => r.outcome === 'success').length}/${rs.length}`;
   const points = (c) => signed(Math.round((100 * (c.with - c.without)) / c.trials));
   const called = withArm.filter((r) => r.activated);
+  const never = perCase.filter((c) => c.with + c.without === 0).map((c) => c.id);
 
   return `# KẾT LUẬN: ${title}
 
@@ -97,9 +98,9 @@ like-senior được gọi: ${called.length}/${withArm.length} lần. Đạt khi
 
 ## Giới hạn
 
-- Phép đo này chỉ bắt được cải thiện lớn. Cải thiện khoảng 15 điểm có thể bị bỏ lỡ, nên "không thấy ích lợi" không có nghĩa là đã chứng minh skill không có tác dụng.
+${never.length ? `- Có bài cả hai bên đều trượt mọi lần: ${never.join(', ')}. Những bài này không phân biệt được hai bên.\n` : ''}- Phép đo này chỉ bắt được cải thiện lớn. Cải thiện khoảng 15 điểm có thể bị bỏ lỡ, nên "không thấy ích lợi" không có nghĩa là đã chứng minh skill không có tác dụng.
 - ${lock.zeros
-    ? `Bộ bài chọn theo quy tắc nới sau khi đã thấy số liệu lọc${lock.zeros.length ? `, gồm bài mà bên không có like-senior trượt cả ba lần khi lọc: ${lock.zeros.join(', ')}` : ''}. Kết luận chỉ áp dụng cho loại việc agent hay làm sót.`
+    ? `Bộ bài chọn theo quy tắc nới sau khi đã thấy số liệu lọc${lock.zeros.length ? `, gồm bài mà bên không có like-senior trượt cả ba lần khi lọc: ${lock.zeros.join(', ')}` : ''}. Kết luận chỉ áp dụng cho loại việc agent hay làm sót.${lock.acceptedChanges?.length ? ` Đã đổi từ lúc lọc: ${lock.acceptedChanges.join(', ')}.` : ''}`
     : 'Kết luận chỉ áp dụng cho loại việc mà agent không có like-senior làm được lúc được lúc không.'} Bài dễ đã bị loại, nên không biết like-senior có ảnh hưởng xấu tới việc dễ hay không.
 
 Model ${lock.model} · claude ${lock.claudeVersion} · like-senior ${lock.commit.slice(0, 7)} · seed ${lock.seed} · trần ${lock.capUsd} USD mỗi phiên · ${rows.length} phiên · ${usd(sum(rows, 'costUsd'))} quy đổi

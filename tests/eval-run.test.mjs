@@ -196,6 +196,10 @@ test('cases of two suites run on their own app and are locked together', () => {
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.ok(JSON.parse(readFileSync(seenLog, 'utf8')).files.includes('src/only-here.js'));
 
+  const more = two(['compare', '--round', 't3', '--extra', '--yes']);
+  assert.equal(more.status, 2);
+  assert.match(more.stderr, /one round only/);
+
   writeFileSync(join(suites[1].app, 'src', 'only-here.js'), '// changed');
   assert.match(two(['compare', '--round', 't4']).stderr, /second-app/);
 });

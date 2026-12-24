@@ -15,6 +15,13 @@ test('the report says when the set was chosen under the relaxed rule', () => {
   assert.doesNotMatch(render(r), /quy tắc nới/);
   const text = renderCompare(r, { ...lock, zeros: ['b'] }, compareVerdict(r, lock.cases));
   assert.match(text, /quy tắc nới.*: b\./);
+  assert.match(renderCompare(r, { ...lock, zeros: ['b'], acceptedChanges: ['lib'] }, compareVerdict(r, lock.cases)), /Đã đổi từ lúc lọc: lib\./);
+  const some = rows(2);
+  assert.match(render(some).split('\n')[0], /cần chạy thêm/);
+  assert.match(renderCompare(some, { ...lock, zeros: [] }, compareVerdict(some, lock.cases)).split('\n')[0], /CHƯA RÕ, kết quả cuối/);
+  const never = r.map((x) => (x.id === 'b' ? { ...x, outcome: 'fail' } : x));
+  assert.match(render(never), /cả hai bên đều trượt mọi lần: b\./);
+  assert.doesNotMatch(render(r), /đều trượt mọi lần/);
   assert.doesNotMatch(text, /lúc được lúc không/);
 });
 

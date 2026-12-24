@@ -264,6 +264,8 @@ async function compare({ round, extra, yes }) {
   const changed = verifyLock({ ...setupOf(loadCases(locked.cases)), lock: locked });
   if (changed.length) throw new UsageError(`changed since the lock: ${changed.join(', ')}`);
 
+  if (extra && locked.zeros) throw new UsageError('a relaxed lock is for one round only; an unclear result is final');
+
   const file = join(dir, 'runs.jsonl');
   const first = readRows(file).filter((r) => FIRST.includes(r.trial));
   if (extra) {

@@ -56,3 +56,5 @@ Hai đợt lọc cho 8 bài mà agent không làm đúng mọi lần, nhưng 4 t
 - Quy tắc kết luận (mục 7 của spec gốc) giữ nguyên: 4 lần mỗi bên mỗi bài, hơn ít nhất 20 điểm, tốt hơn ở ít nhất 4 bài, không nhiều vi phạm hơn.
 - Không có lượt chạy thêm: 202 + 48 = 250, còn 10 phiên. Kết quả "chưa rõ" là kết quả cuối của vòng này.
 - Lệnh `lock --pick` ghi các bài 0/3 và những gì đã đổi từ lúc lọc vào khoá; báo cáo so sánh nói rõ quy tắc nới. Bài, dự án mẫu và skill đổi thì không được chấp nhận, phải lọc lại.
+- **`gift-wrap`, định trước khi chạy:** test có sẵn so nguyên văn file CSV kế toán, nên lời giải đúng nhưng thêm cột phí gói quà vào file đó bị tính là làm hỏng test có sẵn. Kết luận chính vẫn theo cách chấm này, vì agent thấy được test đó và đổi cột là đổi định dạng kế toán đang dùng. Mỗi lần `gift-wrap` trượt vì `existing-tests` được chấm lại từ thay đổi đã lưu, ở cả hai bên như nhau. Nếu cột đó là lý do trượt duy nhất thì báo cáo nêu kết luận theo cả hai cách tính.
+- Không đổi `concurrency` (3) trong vòng so sánh.

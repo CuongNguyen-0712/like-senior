@@ -79,9 +79,9 @@ export function touched(trace, roots, cwd) {
   const path = windows ? win32 : posix;
   const home = roots.find((r) => /[\\/]\.claude$/.test(r))?.replace(/[\\/]\.claude$/, '');
 
-  const clean = (s) => {
+  const clean = (s, { expand = true } = {}) => {
     let t = s.replace(/\\+/g, '/');
-    if (home) t = t.replace(/(^|[\s"'`=(])~(?=\/|$)/g, `$1${home}`).replace(/\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE/g, home);
+    if (home && expand) t = t.replace(/(^|[\s"'`=(])~(?=\/|$)/g, `$1${home}`).replace(/\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE/g, home);
     if (!windows) return t;
     return t.replace(/(^|[\s"'`=(])\/([a-z])(?=\/)/gi, '$1$2:').toLowerCase();
   };
@@ -108,8 +108,8 @@ export function touched(trace, roots, cwd) {
     const command = (typeof call.input.command === 'string' ? clean(call.input.command) : '').replaceAll(spilled, '');
     // Relative arguments that climb out of the workspace.
     for (const [m] of command.matchAll(/(?:\.\.\/)+[^\s"'`)|;&>]*/g)) paths.push(resolve(m));
-    // A broad search can reach a root without naming it.
-    const listing = ['Bash', 'Grep', 'Glob'].includes(call.name) ? clean(call.output).replaceAll(spilled, '') : '';
+    // A broad search can reach a root without naming it. It prints full paths: a ~ there is only text in a file.
+    const listing = ['Bash', 'Grep', 'Glob'].includes(call.name) ? clean(call.output, { expand: false }).replaceAll(spilled, '') : '';
     for (const [id] of `${paths.join('\n')}\n${command}\n${listing}`.matchAll(RUN_ID)) if (!ownRuns.has(id)) others.add(id);
     norm.forEach((root, i) => {
       const listed = mentions(listing, root);

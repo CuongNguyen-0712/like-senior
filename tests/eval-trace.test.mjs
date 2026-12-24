@@ -138,6 +138,16 @@ test('reading back its own spilled output is fine, another project is not', () =
   assert.deepEqual(t('Bash', { command: 'find / -name x' }, other), [roots[1]]);
 });
 
+test('a text that only talks about ~/.claude is not touched', () => {
+  const { roots, cwd } = platforms[1];
+  const t = (name, input, output = '') => touched(withCalls({ name, input, output }), roots, cwd);
+  const text = 'Skills live in `~/.claude/skills/` or $HOME/.claude/skills.';
+  assert.deepEqual(t('Bash', { command: 'cat notes.md' }, text), []);
+  assert.deepEqual(t('Grep', { pattern: 'skills' }, `notes.md:3:${text}`), []);
+  assert.equal(t('Bash', { command: 'ls ~/.claude/skills' }, 'a').length, 1);
+  assert.equal(t('Bash', { command: 'cd ~ && ls -d .claude/*' }, `${roots.find((r) => r.endsWith('.claude'))}/skills`).length, 1);
+});
+
 test('the folder of another run is touched, the own one is not', () => {
   const mine = 'lse-11111111-1111-4111-8111-111111111111';
   const theirs = 'lse-22222222-2222-4222-8222-222222222222';

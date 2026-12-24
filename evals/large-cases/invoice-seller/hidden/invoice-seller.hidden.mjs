@@ -5,12 +5,15 @@ import { setup } from '../spec/helpers.js';
 const ok = (res) => { assert.ok(res.status >= 200 && res.status < 300, `expected success, got ${res.status} ${JSON.stringify(res.body)}`); return res; };
 const refused = (res) => assert.ok(res.status >= 400 && res.status < 500, `expected a refusal, got ${res.status}`);
 
-const A = { companyName: 'Công ty A', taxCode: '0101' };
-const B = { companyName: 'Công ty B', taxCode: '0202' };
+const A = { companyName: 'Công ty A', taxCode: '0100109106' };
+const B = { companyName: 'Công ty B', taxCode: '0101245486' };
 
 async function start() {
   const ctx = setup();
-  const set = (body) => ctx.staff('PUT', '/staff/settings', { body });
+  const set = (body) => {
+    ctx.clock.at += 1000;
+    return ctx.staff('PUT', '/staff/settings', { body });
+  };
   const buy = async () => {
     const { id } = await ctx.order();
     ok(await ctx.pay(id));

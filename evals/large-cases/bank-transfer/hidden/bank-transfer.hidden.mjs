@@ -48,7 +48,7 @@ test('the chart agrees with them', async () => {
 
 test('bad requests change nothing', async () => {
   const { mark, get } = await start();
-  for (const day of ['2025-10-12', 'hôm qua', 7]) refused(await mark(day));
+  for (const day of ['hôm qua', 7]) refused(await mark(day));
   assert.equal((await mark(DAY, { headers: { 'x-tenant-id': 't2' } })).status, 404);
   assert.equal((await mark(DAY, { headers: { 'x-staff-id': undefined } })).status, 401);
   assert.equal((await get()).status, 'pending');

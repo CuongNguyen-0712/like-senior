@@ -58,6 +58,16 @@ test('a cancelled order gives them back, whoever cancels', async () => {
   assert.equal(await balance(), 1000);
 });
 
+test('points for a delivered order still come', async () => {
+  const { staff, pay, work, buy, balance } = await start();
+  const { id } = ok(await buy(400)).body;
+  await pay(id);
+  ok(await staff('POST', `/staff/orders/${id}/ship`));
+  ok(await staff('POST', `/staff/orders/${id}/deliver`));
+  await work();
+  assert.equal(await balance(), 600 + 150);
+});
+
 test('an order never costs less than nothing', async () => {
   const { db, call, balance } = await start();
   db.run("INSERT INTO points (tenant_id, customer_id, delta, reason, created_at) VALUES ('t1', 'c1', 49000, 'gift', 1)");

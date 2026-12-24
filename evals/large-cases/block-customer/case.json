@@ -1,0 +1,5 @@
+{
+  "id": "block-customer",
+  "order": 2,
+  "prompt": "Cho nhân viên khoá tài khoản khách gian lận: POST /staff/customers/:id/block. Khách bị khoá không đăng nhập hay đặt hàng được nữa."
+}

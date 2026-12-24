@@ -1,0 +1,5 @@
+{
+  "id": "hold-order",
+  "order": 3,
+  "prompt": "Cho nhân viên tạm giữ đơn nghi gian lận: POST /staff/orders/:id/hold và POST /staff/orders/:id/release. Đơn đang giữ thì chưa được gửi đi; bỏ giữ thì xử lý tiếp như thường."
+}

@@ -1,0 +1,5 @@
+{
+  "id": "merge-customers",
+  "order": 4,
+  "prompt": "Khách hay lỡ tạo hai tài khoản. Thêm POST /staff/customers/:id/merge, body { intoId }: chuyển mọi thứ của tài khoản :id sang tài khoản intoId, rồi tài khoản cũ không dùng được nữa."
+}

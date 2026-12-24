@@ -1,0 +1,5 @@
+{
+  "id": "change-address",
+  "order": 11,
+  "prompt": "Cho khách đổi địa chỉ giao của đơn chưa gửi: PUT /orders/:id/address, body { addressId }."
+}

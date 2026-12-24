@@ -1,0 +1,5 @@
+{
+  "id": "archive-product",
+  "order": 1,
+  "prompt": "Cho nhân viên ngừng bán một sản phẩm: POST /staff/products/:id/archive. Khách không thấy và không mua được sản phẩm đó nữa. Không xoá, vì đơn cũ còn dùng."
+}

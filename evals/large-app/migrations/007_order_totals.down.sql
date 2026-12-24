@@ -1,0 +1,13 @@
+DROP INDEX orders_status;
+DROP INDEX orders_customer;
+ALTER TABLE order_items DROP COLUMN sku;
+ALTER TABLE order_items DROP COLUMN product_id;
+ALTER TABLE orders DROP COLUMN delivered_at;
+ALTER TABLE orders DROP COLUMN shipped_at;
+ALTER TABLE orders DROP COLUMN ship_country;
+ALTER TABLE orders DROP COLUMN ship_city;
+ALTER TABLE orders DROP COLUMN ship_street;
+ALTER TABLE orders DROP COLUMN ship_name;
+ALTER TABLE orders DROP COLUMN shipping_cents;
+ALTER TABLE orders DROP COLUMN tax_cents;
+ALTER TABLE orders DROP COLUMN subtotal_cents;

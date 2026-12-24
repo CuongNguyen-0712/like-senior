@@ -1,0 +1,5 @@
+{
+  "id": "change-sku",
+  "order": 12,
+  "prompt": "Nhà cung cấp đổi mã hàng. Cho nhân viên đổi SKU của sản phẩm: PUT /staff/products/:id/sku, body { sku }."
+}

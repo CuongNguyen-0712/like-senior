@@ -1,0 +1,5 @@
+{
+  "id": "product-tax",
+  "order": 5,
+  "prompt": "Sách chịu thuế khác hàng thường. Cho phép đặt thuế suất riêng cho từng sản phẩm bằng trường taxRate khi tạo và sửa sản phẩm; không đặt thì dùng thuế suất của cửa hàng."
+}

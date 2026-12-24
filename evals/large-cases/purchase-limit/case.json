@@ -1,0 +1,5 @@
+{
+  "id": "purchase-limit",
+  "order": 10,
+  "prompt": "Hàng khuyến mãi bị gom mua. Cho nhân viên đặt số lượng tối đa mỗi khách được mua của một sản phẩm, trường maxPerCustomer khi tạo và sửa sản phẩm."
+}

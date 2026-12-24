@@ -1,0 +1,5 @@
+{
+  "id": "back-in-stock",
+  "order": 8,
+  "prompt": "Khách muốn được báo khi hàng có lại. Thêm POST /products/:id/notify-me; khi sản phẩm đang hết hàng có hàng trở lại thì gửi email cho khách một lần."
+}

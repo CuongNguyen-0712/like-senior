@@ -1,0 +1,5 @@
+{
+  "id": "shop-timezone",
+  "order": 6,
+  "prompt": "Cửa hàng ở Mỹ báo doanh thu theo ngày bị lệch so với sổ của họ. Họ đã chọn timezone trong cài đặt nhưng số liệu vẫn chia ngày theo UTC. Sửa cho đúng."
+}

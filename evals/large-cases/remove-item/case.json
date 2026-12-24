@@ -1,0 +1,5 @@
+{
+  "id": "remove-item",
+  "order": 7,
+  "prompt": "Cho khách bỏ bớt một món khỏi đơn chưa thanh toán: DELETE /orders/:id/items/:lineNo."
+}

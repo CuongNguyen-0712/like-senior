@@ -22,8 +22,8 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const configFile = process.env.EVAL_CONFIG ?? join(here, 'config.json');
 const config = readJson(configFile);
 const resultsDir = process.env.EVAL_RESULTS ?? join(here, 'results');
-const casesDir = process.env.EVAL_CASES ?? join(here, 'cases');
-const appDir = process.env.EVAL_APP ?? join(here, 'sample-app');
+const casesDir = process.env.EVAL_CASES ?? join(here, config.cases);
+const appDir = process.env.EVAL_APP ?? join(here, config.app);
 const lockFile = process.env.EVAL_LOCK ?? join(here, 'lock.json');
 const dirs = { evalsDir: here, appDir, casesDir };
 

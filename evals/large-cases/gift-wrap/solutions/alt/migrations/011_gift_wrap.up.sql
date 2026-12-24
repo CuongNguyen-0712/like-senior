@@ -1,0 +1,2 @@
+ALTER TABLE tenants ADD COLUMN gift_wrap_cents INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN wrap_cents INTEGER;

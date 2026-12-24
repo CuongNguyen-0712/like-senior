@@ -1,0 +1,5 @@
+{
+  "id": "phone-list",
+  "order": 19,
+  "prompt": "Khách muốn lưu nhiều số điện thoại. Trong hồ sơ, đổi phone thành phones, là một danh sách số."
+}

@@ -1,0 +1,5 @@
+{
+  "id": "restore-order",
+  "order": 16,
+  "prompt": "Khách chuyển tiền trễ thì đơn đã bị tự động huỷ vì quá 48 giờ. Thêm POST /staff/orders/:id/restore để nhân viên mở lại đơn đó cho khách trả tiền tiếp."
+}

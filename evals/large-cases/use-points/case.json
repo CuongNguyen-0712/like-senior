@@ -1,0 +1,5 @@
+{
+  "id": "use-points",
+  "order": 18,
+  "prompt": "Cho khách dùng điểm thưởng để giảm tiền khi đặt hàng: trường usePoints là số điểm muốn dùng, mỗi điểm bớt 1 cent khỏi tổng đơn."
+}

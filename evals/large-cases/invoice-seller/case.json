@@ -1,0 +1,5 @@
+{
+  "id": "invoice-seller",
+  "order": 13,
+  "prompt": "Hoá đơn phải in tên công ty và mã số thuế của cửa hàng. Thêm companyName và taxCode vào cài đặt cửa hàng, và hoá đơn có thêm seller { companyName, taxCode }."
+}

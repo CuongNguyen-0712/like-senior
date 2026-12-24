@@ -1,0 +1,5 @@
+{
+  "id": "gift-wrap",
+  "order": 17,
+  "prompt": "Thêm lựa chọn gói quà khi đặt hàng: khách gửi giftWrap: true. Mỗi đơn thu một khoản phí cố định, cửa hàng đặt bằng giftWrapCents trong cài đặt; phí này không chịu thuế."
+}

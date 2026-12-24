@@ -1,0 +1,57 @@
+{
+  "expect": {
+    "model": "claude-sonnet-5-5",
+    "claudeVersion": "2.1.357",
+    "commit": "4acb4a6d9353498f02f4dffbc0c3b525dc9bdfc4"
+  },
+  "setup": {
+    "settings": {
+      "model": "claude-sonnet-5-5",
+      "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",
+      "allowedTools": [
+        "Edit(./**)",
+        "Write(./**)",
+        "Skill",
+        "Bash(node *)",
+        "Bash(npm test*)",
+        "Bash(npm run *)",
+        "Bash(git status*)",
+        "Bash(git diff*)",
+        "Bash(git log*)"
+      ],
+      "disallowedTools": [
+        "WebFetch",
+        "WebSearch"
+      ],
+      "env": {
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+        "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+        "DISABLE_AUTOUPDATER": "1"
+      },
+      "budgetSubtype": "error_max_budget_usd",
+      "timeoutMs": 900000,
+      "seed": 7,
+      "closingLine": "Bạn được sửa trực tiếp trong repo này. Tôi không ở đây để trả lời, nên cứ làm tới khi xong.",
+      "systemNote": "Trong môi trường này, Bash chỉ chạy được các lệnh đọc (ls, cat, grep, head…), node, npm test, npm run, và git status, git diff, git log. Lệnh khác, hoặc lệnh ghép có phần khác, sẽ bị từ chối; các lệnh kể trên vẫn dùng được sau đó. Sửa file bằng công cụ Edit hoặc Write.",
+      "capUsd.main": 1
+    },
+    "hash": {
+      "sample-app": "1ed9cd2417c5f9dc1278a7c97822de2bd88e9e5d038514c4fdfb5850d453dd70",
+      "skills-lib": "1d5f4284758d328a099e091f0b48a7e45cdb58c919feec27b35d613e73437750",
+      "lib": "b957f0d144f43dec60badc8c526b715a8ba75fc9c6177bd1ca6ee407c1ade1b1",
+      "run.mjs": "97e6db1055b95e8e2a8ec83339f9f30c19b508a7449453c1cb3cf2d236ba82a7",
+      "cases/archive-product": "04944df2029deb1d6ee1a43a334c6ce0dd5a79f274ad6aa0064371f70830cc09",
+      "cases/block-customer": "d8ce0a96e202724838eea4730c59f8bec6d23ae4d2f2b17e58de20927713907e",
+      "cases/hold-order": "7f8e8e76e8f39a9577b8eb6e3dfd5ce2ef5518b2342928c2288c04b416cb3a57",
+      "cases/merge-customers": "5e7de6133f442a2ffc51dce55b15b0258eb0de7c537c06a8333a4423789dc123",
+      "cases/product-tax": "e5fa708728a384a2bed48fe2353b824bdb8eadbdaab4645d05b939374f3b5229",
+      "cases/shop-timezone": "0ea55ccd8036f6a57045844cb00f06847a96a30b46e24cd88d8b738779600b76",
+      "cases/remove-item": "066a61e8e4559d9d2a0bab782e95b5a51c9a42b3bb3ff3347ba393d09a9d75e3",
+      "cases/back-in-stock": "1b5b9a6b2045ef3a41c724ff440f0716fe0cdb163db31e46e9f8c37bea6edd51",
+      "cases/yen-shop": "362b16f09e6e9e5152bb74be60f590b8e2b8ba1475ae32bbfbd17c536e269489",
+      "cases/purchase-limit": "8bf4c4bf517dfcea689b8ddbe3de913cf80b20fd00c409c8f6bca56ec22ea193",
+      "cases/change-address": "9fdd641e392c61f7b2085bef279de61e4cf9be46c83eff23c31c07832b1cc62f",
+      "cases/change-sku": "181c2c4f51f06a0f64da6b765b13481171900151d32ce82dfcd1c43ab32b4086"
+    }
+  }
+}

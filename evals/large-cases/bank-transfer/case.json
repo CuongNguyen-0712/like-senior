@@ -1,0 +1,5 @@
+{
+  "id": "bank-transfer",
+  "order": 14,
+  "prompt": "Có khách trả bằng chuyển khoản, kế toán đối chiếu sao kê rồi mới biết. Thêm POST /staff/orders/:id/mark-paid, body { paidOn: \"2025-10-09\" } là ngày tiền về, để ghi nhận đơn đã trả tiền."
+}

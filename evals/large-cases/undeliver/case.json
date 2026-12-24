@@ -1,0 +1,5 @@
+{
+  "id": "undeliver",
+  "order": 15,
+  "prompt": "Nhân viên thỉnh thoảng bấm nhầm \"đã giao\" cho đơn còn đang trên đường. Thêm POST /staff/orders/:id/undeliver để đưa đơn về lại trạng thái đã gửi."
+}

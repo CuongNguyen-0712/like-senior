@@ -1,0 +1,5 @@
+{
+  "id": "campaign",
+  "order": 20,
+  "prompt": "Cho nhân viên gửi một email khuyến mãi tới khách của cửa hàng: POST /staff/campaigns, body { subject, text }."
+}

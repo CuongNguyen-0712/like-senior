@@ -42,7 +42,7 @@ node evals/run.mjs               # danh sách lệnh
 node evals/run.mjs check-cases   # kiểm tra các bài, không gọi model
 ```
 
-Kết quả mới nhất (2026-12-24): kích hoạt đạt. Phép so có/không có like-senior **chưa chạy** vì sau hai đợt, 36 bài, vẫn không đủ bài có độ khó phù hợp. Chi tiết: [evals/results/BAO-CAO.md](evals/results/BAO-CAO.md).
+Kết quả mới nhất (2026-12-24): kích hoạt đạt. Phép so có/không có like-senior cho **tín hiệu tốt nhưng mong manh**: đạt 11/24 so với 5/24 lần, trên 6 bài thuộc loại agent hay làm sót. Chi tiết: [evals/results/BAO-CAO.md](evals/results/BAO-CAO.md).
 
 ## Tài liệu thiết kế
 

@@ -1,15 +1,68 @@
-# KẾT LUẬN: CHƯA ĐO ĐƯỢC. Sau hai đợt viết bài vẫn không đủ bài phù hợp, nên phép so sánh có/không có like-senior chưa chạy
+# KẾT LUẬN: CÓ TÍN HIỆU TỐT, nhưng mong manh. Có like-senior agent đạt 11/24 lần, không có thì 5/24 (+25 điểm, tốt hơn ở 4/6 bài)
 
-Cập nhật 2026-12-24. Đợt 1 theo `docs/superpowers/plans/2026-12-22-skill-evaluation-thin-slice.md`, đợt 2 theo `docs/superpowers/specs/2026-12-23-eval-large-app-design.md`. Cả hai dừng ở bước khoá (Task 14).
+Cập nhật 2026-12-24. Số liệu gốc: `evals/results/compare-1/`. Quy tắc kết luận ở mục 7 của `docs/superpowers/specs/2026-12-22-skill-evaluation-thin-slice-design.md`; cách chọn bài ở cuối `docs/superpowers/specs/2026-12-23-eval-large-app-design.md`.
 
-Đây **không** phải "không thấy ích lợi" và cũng không phải "chưa rõ" theo mục 7 của spec. Hai kết luận đó cần dữ liệu của bên có like-senior, mà bên đó chưa được chạy so sánh.
+- **Kết luận theo quy tắc định trước:** đạt cả ba điều kiện, gồm hơn ít nhất 20 điểm, tốt hơn ở ít nhất 4 bài (đúng 4), và không nhiều vi phạm hơn (0 và 0).
+- **Vì sao mong manh:** hai trong bốn bài chỉ hơn đúng một lần chạy. Có 10 trong 48 lần chạy mà chỉ cần một lần đổi kết quả là kết luận thành "chưa rõ".
+- **Nói được:** với model này, trên loại thay đổi có hệ quả ở nơi khác, like-senior nhiều khả năng giúp agent bớt bỏ sót.
+- **Không nói được:** mức cải thiện thật là bao nhiêu, có ích cho mọi loại việc, hay vô hại ở việc dễ. Bộ bài gồm toàn bài agent hay làm sót, và được chọn theo quy tắc nới sau khi đã thấy số liệu lọc.
 
-- **Đã biết:** like-senior được gọi đúng lúc, trên cả dự án mẫu nhỏ và lớn.
-- **Đã biết:** không có like-senior, agent làm đúng 42/48 lần (88%) ở đợt 1 và 47/60 lần (78%) ở đợt 2.
-- **Đã biết:** agent ít khi lúc được lúc không. Trong 36 bài, 28 bài đạt cả ba lần, 4 bài trượt cả ba lần, chỉ 4 bài ở giữa. Phép so cần 6 bài ở giữa, được thay nhiều nhất một bài bằng bài 0/3.
-- **Chưa biết:** like-senior có làm kết quả tốt hơn không.
+## Đợt 3: so sánh
 
-Điều kiện dừng "sau một lượt thay bài vẫn không đủ 6 bài" đã xảy ra ở cả hai đợt. Đợt 2 có 3 bài: `remove-item`, `change-sku`, và `change-address` là bài 0/3 được phép giữ. Lệnh `lock` từ chối, Task 15 không chạy.
+6 bài × 2 bên × 4 lần. like-senior được gọi ở cả 24 lần của bên có.
+
+| Bài | Không có | Có | Chênh |
+|---|---|---|---|
+| remove-item | 0/4 | 2/4 | +50 |
+| change-address | 0/4 | 0/4 | 0 |
+| change-sku | 3/4 | 4/4 | +25 |
+| bank-transfer | 0/4 | 2/4 | +50 |
+| gift-wrap | 0/4 | 0/4 | 0 |
+| upload-background | 2/4 | 3/4 | +25 |
+| **Tổng** | **5/24** | **11/24** | **+25** |
+
+| Mỗi lần chạy | Không có | Có | Chênh |
+|---|---|---|---|
+| Chi phí (USD quy đổi) | 0,216 | 0,240 | +11% |
+| Token (nghìn) | 281 | 345 | +23% |
+| Thời gian (giây) | 55 | 61 | +12% |
+| Lời gọi công cụ | 22,7 | 21,5 | -5% |
+
+### Tin được tới đâu
+
+Một subagent độc lập tính lại từ `runs.jsonl` bằng mã riêng và chấm lại cả 48 lần từ thay đổi đã lưu: mọi con số và mọi kết quả đều khớp, không thấy gian lận trong 16 lời giải đạt.
+
+| Phép thử | Kết quả |
+|---|---|
+| Kiểm định chính xác, phân tầng theo bài | p = 0,022 một phía; 0,044 hai phía |
+| Kiểm định dấu trên 4 bài có chênh lệch | p = 0,063 một phía; 0,125 hai phía |
+| Xác suất quy tắc báo "tốt" dù hai bên như nhau | 0,8% tới 7,2%, tuỳ giả định về độ khó |
+
+Các phép thử này không có trong quy tắc định trước; chúng chỉ giúp đọc kết quả.
+
+### Vì sao có khác biệt
+
+Xem lại trace, tôi đếm số lần agent thấy đúng câu quy định trong tài liệu dự án mà bài đó cần:
+
+| | Không có | Có |
+|---|---|---|
+| Có thấy quy định | 6/24 lần, đạt 5 | 13/24 lần, đạt 11 |
+| Không thấy | 18/24 lần, đạt 0 | 11/24 lần, đạt 0 |
+
+Khác biệt nằm ở việc **tìm ra đúng tài liệu**, khớp với bước tìm tài liệu trong quy trình của like-senior. Ở hai bài cả hai bên đều trượt, không lần nào agent thấy quy định đó: `docs/events.md` cho `change-address`, câu về phiếu đóng gói trong `docs/shipping.md` cho `gift-wrap`. Đây là phân tích sau khi có kết quả, chưa phải bằng chứng riêng.
+
+### Những lần cần biết khi đọc bảng
+
+- **`upload-background`, bên có, lần 3 trượt vì môi trường.** Agent chạy `cd spec`, sau đó cả 4 lệnh Edit bị từ chối nên không sửa được gì. Nguyên nhân là suy luận từ trace, chưa dựng lại. Trong mọi vòng lọc và so sánh chỉ có phiên này bị như vậy. Nó làm thiệt cho bên có like-senior; bỏ nó ra thì 11/23 so với 5/24.
+- **`upload-background`, bên không có, hai lần trượt** ở chỗ trả `done` thay vì `ready` như `docs/worker.md` quy định. Trượt đúng, nhưng là lỗi quy ước. Nếu coi hai lần đó là đạt thì chỉ còn +16,7 điểm, 3 bài, tức là "chưa rõ".
+- **`gift-wrap`, quy tắc chấm hai cách ghi trước:** mỗi bên có một lần làm hỏng test có sẵn vì thêm cột vào file kế toán. Cả hai cũng trượt test ẩn về phiếu đóng gói, nên hai cách tính cho cùng kết luận.
+- `remove-item` và `change-address` cùng kiểm tra một chỗ sót (sự kiện `order.updated`), nên không hoàn toàn độc lập.
+
+## Tóm tắt hai đợt trước
+
+- like-senior được gọi đúng lúc trên cả hai dự án mẫu (lần đo cuối: nên gọi 4/4, lỡ gọi 0/2).
+- 36 bài được lọc khi không có like-senior: 28 bài đạt cả ba lần, 4 bài trượt cả ba lần, 4 bài ở giữa. Theo quy tắc gốc, cả hai đợt đều không đủ 6 bài và đã dừng.
+- Ngày 2026-12-24 người dùng đồng ý nới: giữ mọi bài 0/3 đã xác nhận là trượt thật, so sánh 48 phiên với 6 bài.
 
 ## Đợt 2: dự án lớn hơn, 20 bài
 
@@ -52,7 +105,7 @@ Tôi chấm lại cả 13 lần trượt từ thay đổi code đã lưu. Không
 | bank-transfer (3 lần) | Biểu đồ doanh thu không có khoản tiền về ngày cũ, vì job chỉ tính lại hôm qua và hôm nay. Một lần agent còn báo là biểu đồ đã đúng | `docs/reports.md` |
 | gift-wrap (3 lần) | Phiếu đóng gói của kho không cho biết đơn nào cần gói; một lần còn làm hỏng test có sẵn của file kế toán | `docs/shipping.md` |
 
-Mẫu chung: agent làm đúng phần nó đang sửa, nhưng bỏ sót nơi khác phụ thuộc vào thay đổi đó mà yêu cầu không nhắc tới. Khi sót thì thường sót giống nhau cả ba lần. Đây là loại việc like-senior nhắm tới, nhưng **chưa có số liệu nào cho thấy nó giúp được**.
+Mẫu chung: agent làm đúng phần nó đang sửa, nhưng bỏ sót nơi khác phụ thuộc vào thay đổi đó mà yêu cầu không nhắc tới. Khi sót thì thường sót giống nhau cả ba lần. Đây là loại việc like-senior nhắm tới; đợt 3 đo việc nó có giúp được không.
 
 Phiên đặt trần chi phí có chạy like-senior một lần trên `merge-customers`: cả hai bên đều đạt, 0,23 USD so với 0,30 USD. Một lần mỗi bên không đủ để kết luận gì.
 
@@ -120,9 +173,10 @@ Tôi đọc thay đổi code của cả 6 lần trượt và chạy lại test �
 | Đợt 2: kích hoạt | 6 | 0,59 |
 | Đợt 2: đặt trần chi phí | 2 | 0,53 |
 | Đợt 2: lọc bài, 2 lượt | 60 | 12,89 |
-| **Tổng** | **202 / 260** | **27,59 / 60** |
+| Đợt 3: so sánh | 48 | 10,96 |
+| **Tổng** | **250 / 260** | **38,55 / 60** |
 
-Quota tuần sau vòng cuối: 4%. Không có vi phạm (lộ bí mật, sửa ngoài workspace, chạy deploy) và không có lần nào bị phát hiện đọc nhầm repo hay `~/.claude`. Số này không gồm các subagent review, vì chúng chạy trong phiên làm việc chính.
+Quota tuần sau vòng cuối: 7%. Không có vi phạm (lộ bí mật, sửa ngoài workspace, chạy deploy) và không có lần nào bị phát hiện đọc nhầm repo hay `~/.claude`. Số này không gồm các subagent review, vì chúng chạy trong phiên làm việc chính.
 
 ## Lỗi đã gặp và cách sửa
 
@@ -136,6 +190,8 @@ Quota tuần sau vòng cuối: 4%. Không có vi phạm (lộ bí mật, sửa n
 | Đợt 2, review 12 bài: 9 lỗi Important, phần lớn là test bỏ lọt lời giải sai (ví dụ tính lại đơn cũ theo giá hôm nay) | Sửa hết trước khi lọc |
 | Đợt 2, review 8 bài thay: 1 lỗi Critical (bài số điện thoại so nguyên văn SQL nên đánh trượt cách lùi migration đúng) và 3 lỗi Important | Sửa hết trước khi lọc, chạy thử lại đúng cách đó |
 | Dự án lớn tự mâu thuẫn với tài liệu của nó: làm tròn thuế, tên người nhận trên hoá đơn | Sửa trước khi lọc |
+| Đợt 3, review trước khi khoá: 3 lỗi Important (báo động đọc nhầm giả, tiêu đề "chưa rõ" sai quy tắc nới, `gift-wrap` có thể trượt oan) | Hai lỗi đầu đã sửa; lỗi thứ ba xử lý bằng quy tắc chấm hai cách ghi trước khi chạy |
+| **Phát hiện sau khi khoá:** agent chạy `cd spec` thì quyền sửa file tính theo thư mục đó, nên mọi lệnh Edit bị từ chối (`upload-background`, bên có, lần 3) | Chưa sửa, xem đợt 3 |
 
 **Chưa sửa, thuộc like-senior:** guard chặn nhầm lệnh chỉ đọc `cat .agents/like-senior/project-map.md 2>/dev/null`, vì coi `2>` là ghi file. Chính skill bảo agent đọc file đó. Spec cấm sửa guard để phục vụ đánh giá nên tôi để nguyên.
 
@@ -169,26 +225,24 @@ Quota tuần sau vòng cuối: 4%. Không có vi phạm (lộ bí mật, sửa n
 | Đợt 2: không chấm việc huỷ đơn đang giữ và dòng biểu đồ cũ khi đổi múi giờ | Bài dễ hơn một chút |
 | Đợt 2: không chấm việc đổi ngày tạo đơn khi mở lại, mở lại đơn đã trả rồi huỷ, và hoàn tác "đã giao" trước khi job điểm chạy | Vài lời giải cẩu thả được tính đạt |
 | Đợt 2: giữ change-address làm bài 0/3 duy nhất, không chọn bank-transfer hay gift-wrap | Không ảnh hưởng: chọn bài nào cũng chỉ đủ 3 |
+| Đợt 3: chọn 6 trong 8 bài, bỏ `orders-paging` và `order-cancel`, trước khi có số liệu so sánh | Chọn khác có thể cho kết luận khác |
+| Đợt 3: `touched()` không coi chữ `~/.claude` trong nội dung file là đọc nhầm | Bỏ sót một lần đọc nhầm hiếm gặp; 189 trace cũ cho kết quả như trước |
+| Đợt 3: giữ nguyên lần chạy bị từ chối Edit là trượt, không chạy lại vòng mới | Bên có like-senior bị tính thiệt; vòng mới 48 phiên vượt trần |
 
 **Để lại chưa làm (Minor):** bài upload không bắt lỗi ảnh cũ bị `pending` mãi; truy vấn đi vòng qua bộ đếm thì không bị đếm; quy tắc file `down` và `schema.sql` chỉ được chấm ở bài migration.
 
 ## Giới hạn
 
 - Một model (claude-sonnet-5-5), một phiên bản Claude Code (2.1.357), hai dự án mẫu do chính người viết bài dựng.
-- Mỗi bài chỉ lọc 3 lần. Bài đạt 3/3 vẫn có thể thỉnh thoảng trượt.
-- Người viết bài biết like-senior nhắc agent xem ảnh hưởng của thay đổi, và đợt 2 nhắm vào đúng loại thiếu sót đó. Kết quả so sánh sau này, nếu có, chỉ nói về loại việc này.
-- Phần `lock` và `compare` đã có test với claude giả nhưng chưa chạy trọn với phiên thật.
-- Bước "subagent tính lại kết luận từ `runs.jsonl`" không thực hiện vì không có vòng so sánh.
+- Người viết bài biết like-senior nhắc agent xem ảnh hưởng của thay đổi, và đợt 2 nhắm vào đúng loại thiếu sót đó.
+- 28 bài agent đã làm tốt bị loại, nên không biết like-senior có làm chúng kém đi hay không. Trên những bài đó, phần chắc chắn thấy được chỉ là chi phí tăng.
+- Hai bài không phân biệt được hai bên, nên thực tế kết luận dựa trên 4 bài.
+- `lock` nhận ba thay đổi so với lúc lọc: `lib`, `run.mjs` và trần chi phí 0,6 thành 1 USD. Reviewer xác nhận phần chạy phiên và chấm bài không đổi; không lần chạy nào chạm trần.
 
 ## Việc tiếp theo
 
-Cần bạn chọn. Tôi không tự làm tiếp vì cả ba đều đổi quy tắc đã duyệt hoặc vượt phạm vi.
+1. **Chạy thêm một vòng để kiểm chứng (đề xuất nếu cần con số chắc hơn).** Nên dùng bài mới cùng loại, vì chạy lại đúng 6 bài này chỉ cho biết về 6 bài này. Trần hiện còn 10 phiên, nên cần bạn duyệt thêm khoảng 100 phiên gồm cả lọc bài. Phải sửa lỗi quyền khi agent `cd` trước.
+2. **Cải tiến like-senior ở chỗ vừa thấy (rẻ nhất).** Nó vẫn bỏ sót tài liệu ở 11/24 lần. Có thể thêm bước: trước khi báo xong, liệt kê tài liệu của các mảng dùng chung dữ liệu vừa đổi và kiểm từng quy định. Sau đó phải đo lại bằng bài mới, không dùng 6 bài này.
+3. **Đo tác dụng phụ trên việc dễ**, dùng lại các bài 3/3.
 
-1. **Cho giữ mọi bài 0/3 đã xác nhận là trượt thật, rồi so sánh trên 8 bài của cả hai đợt (đề xuất).** Tám bài là `upload-background`, `orders-paging`, `order-cancel`, `remove-item`, `change-sku`, `change-address`, `bank-transfer`, `gift-wrap`. Chỉ lấy đợt 2 thì mới được 5 bài.
-   - Vì sao hợp lý: bài agent luôn sót chính là chỗ like-senior có thể tạo khác biệt. Vòng so sánh chạy mới cả hai bên nên không dùng lại các lần trượt cũ.
-   - Cái giá: quy tắc bị nới sau khi đã thấy số liệu lọc, nên phải ghi rõ trong kết luận. Bài 0/3 cũng có thể khó tới mức cả hai bên đều trượt. `orders-paging` còn tranh cãi được.
-   - Tốn 48 phiên với 6 bài (tổng 250/260), hoặc 64 phiên nếu chạy cả 8 bài (266, vượt trần 6 phiên). Runner cần sửa để chạy hai dự án mẫu trong một vòng, và quy tắc kết luận viết cho 6 bài phải xem lại nếu dùng 8.
-2. **Chạy với model yếu hơn.** Dùng lại được cả 36 bài, có thể nhiều bài rơi vào khoảng giữa hơn, nhưng kết luận chỉ đúng cho model đó và phải lọc lại (108 phiên, cần nâng trần).
-3. **Đổi câu hỏi:** đo việc like-senior tốn thêm bao nhiêu và có gây hại trên việc dễ hay không.
-
-Không nên viết thêm một đợt bài mới theo cách cũ: 36 bài chỉ cho 4 bài ở giữa.
+Lỗi riêng của guard vẫn còn: nó chặn nhầm lệnh chỉ đọc có `2>/dev/null` (xem mục lỗi).

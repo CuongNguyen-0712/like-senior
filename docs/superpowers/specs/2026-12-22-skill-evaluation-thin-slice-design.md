@@ -1,6 +1,6 @@
 # like-senior: lát mỏng đánh giá
 
-**Ngày:** 2026-12-22 · **Trạng thái:** đã duyệt; dừng ở giai đoạn 2 vì không đủ bài, xem `evals/results/BAO-CAO.md` · **Thay cho v1 của:** `2026-11-27-skill-evaluation-design.md` (bản đó thành danh sách việc để sau, xem mục 10)
+**Ngày:** 2026-12-22 · **Trạng thái:** đã duyệt; giai đoạn 3 đã chạy với bộ bài chọn theo quy tắc nới, xem `evals/results/BAO-CAO.md` · **Thay cho v1 của:** `2026-11-27-skill-evaluation-design.md` (bản đó thành danh sách việc để sau, xem mục 10)
 
 Quy ước: **[Bạn chốt]** là điều người dùng đã quyết. Mọi chỗ khác là đề xuất của người viết, sửa được khi duyệt.
 

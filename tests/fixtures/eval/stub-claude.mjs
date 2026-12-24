@@ -1,6 +1,6 @@
 // Stands in for the claude CLI in tests. Behaviour comes from env STUB_MODE; what it saw goes to STUB_LOG.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const mode = process.env.STUB_MODE ?? 'ok';
 const prompt = readFileSync(0, 'utf8');
@@ -11,7 +11,7 @@ const say = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 const result = (o) =>
   say({ type: 'result', subtype: 'success', is_error: false, duration_ms: 10, num_turns: 1, result: 'Xong ✓', total_cost_usd: Number(process.env.STUB_COST ?? 0.01), usage: { output_tokens: 5 }, permission_denials: [], ...o });
 
-log({});
+log({ files: existsSync('src') ? readdirSync('src').map((f) => `src/${f}`) : [] });
 // STUB_FILES: { path: content } to write in the workspace, as an agent would.
 for (const [file, body] of Object.entries(JSON.parse(process.env.STUB_FILES ?? '{}'))) if (existsSync(file)) writeFileSync(file, body);
 say({ type: 'system', subtype: 'init', model: 'claude-sonnet-5-5', claude_code_version: '9.9.9', skills: [], tools: [] });

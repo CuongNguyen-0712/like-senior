@@ -136,6 +136,70 @@ test('lock refuses a set that is not the one that was screened', () => {
   assert.equal(phase(lockArgs).status, 0);
 });
 
+test('lock --pick keeps reviewed cases that were never solved', () => {
+  const lockFile = join(dir, 'pick.json');
+  const pick = (args, extra = {}) => phase(['lock', '--round', 'p1', '--pick', ids.join(','), ...args], { EVAL_LOCK: lockFile, ...extra });
+  const setup = setupNow(ids);
+  const round = (won, change = (c) => c) => writeRound('p1', cellsOf(['without'], [1, 2, 3], won).map(change), setup);
+  const mostlyNever = (id, _, trial) => ['a', 'b'].includes(id) && trial === 1;
+  const zeros = ['c', 'd', 'e', 'f'].flatMap((id) => ['--accept-zero', id]);
+
+  round(mostlyNever);
+  assert.match(pick([]).stderr, /c .*accept-zero/);
+  assert.match(phase(['lock', '--round', 'p1', '--pick', 'a,b', ...zeros], { EVAL_LOCK: lockFile }).stderr, /six/);
+  round((id, _, trial) => id === 'a' || mostlyNever(id, _, trial));
+  assert.match(pick(zeros).stderr, /a .*every time/);
+  round(mostlyNever, (c) => (c.id === 'd' ? { ...c, cut: 'cost-cap' } : c));
+  assert.match(pick(zeros).stderr, /d .*cut short/);
+  round(mostlyNever);
+  assert.equal(existsSync(lockFile), false);
+
+  setup.hash['run.mjs'] = 'older';
+  round(mostlyNever);
+  assert.match(pick(zeros).stderr, /changed since screening: run\.mjs/);
+  assert.equal(pick([...zeros, '--accept-change', 'cases/a']).status, 2, 'a changed case has to be screened again');
+  const r = pick([...zeros, '--accept-change', 'run.mjs']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const lock = JSON.parse(readFileSync(lockFile, 'utf8'));
+  assert.deepEqual([lock.cases, lock.zeros, lock.acceptedChanges], [ids, ['c', 'd', 'e', 'f'], ['run.mjs']]);
+});
+
+test('cases of two suites run on their own app and are locked together', () => {
+  const other = makeMiniApp(join(dir, 'mini2'), ['x', 'y', 'z']);
+  writeFileSync(join(other.appDir, 'src', 'only-here.js'), '');
+  const suites = [{ app: mini.appDir, cases: mini.casesDir }, { app: join(dir, 'mini2', 'second-app'), cases: other.casesDir }];
+  cpSync(other.appDir, suites[1].app, { recursive: true });
+  const twoConfig = join(dir, 'two.json');
+  writeFileSync(twoConfig, JSON.stringify({ ...JSON.parse(readFileSync(mainConfig, 'utf8')), suites }));
+  const lockFile = join(dir, 'two-lock.json');
+  const two = (args, extra = {}) => run(args, 'ok', { EVAL_CONFIG: twoConfig, EVAL_LOCK: lockFile, STUB_FILES: JSON.stringify(mini.solved), ...extra });
+
+  const all = two(['check-cases']);
+  assert.equal(all.status, 0, all.stdout + all.stderr);
+  for (const id of [...ids, 'x', 'y', 'z']) assert.match(all.stdout, new RegExp(`^${id} .*ok$`, 'm'));
+  assert.match(two(['screen', '--round', 'dry2']).stdout, /18 sessions/, 'only the first suite unless asked');
+
+  // Screened apart, each round with the fingerprint of its own suite.
+  const part = (name, mine, suite) => writeRound(name, mine.flatMap((id) => [1, 2, 3].map((trial) => ({ id, arm: 'without', trial, outcome: trial === 1 ? 'success' : 'fail' }))),
+    fingerprint({ config: JSON.parse(readFileSync(twoConfig, 'utf8')), cases: mine, evalsDir: fileURLToPath(new URL('../evals', import.meta.url)), appDir: suite.app, casesDir: suite.cases }));
+  part('t1', ['a', 'b', 'c'], suites[0]);
+  part('t2', ['x', 'y', 'z'], suites[1]);
+  const locked = two(['lock', '--round', 't1', '--round', 't2', '--pick', 'a,b,c,x,y,z']);
+  assert.equal(locked.status, 0, locked.stdout + locked.stderr);
+  const { hash } = JSON.parse(readFileSync(lockFile, 'utf8'));
+  assert.ok(hash.app && hash['second-app'] && hash['cases/a'] && hash['cases/x']);
+
+  const seenLog = join(dir, 'suites.json');
+  const cells = ['a', 'b', 'c', 'x', 'y', 'z'].flatMap((id) => ['without', 'with'].flatMap((arm) => [1, 2, 3, 4].map((trial) => ({ id, arm, trial, outcome: 'fail' }))));
+  writeRound('t3', cells.filter((c) => !(c.id === 'x' && c.arm === 'without' && c.trial === 1)), { lock: lockId(JSON.parse(readFileSync(lockFile, 'utf8'))) });
+  const r = two(['compare', '--round', 't3', '--yes'], { STUB_LOG: seenLog });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(JSON.parse(readFileSync(seenLog, 'utf8')).files.includes('src/only-here.js'));
+
+  writeFileSync(join(suites[1].app, 'src', 'only-here.js'), '// changed');
+  assert.match(two(['compare', '--round', 't4']).stderr, /second-app/);
+});
+
 test('a comparison cannot continue under a new lock', () => {
   writeRound('c0', cellsOf(['without', 'with'], [1, 2, 3, 4], () => true).slice(2), { lock: 'older' });
   const r = phase(['compare', '--round', 'c0', '--yes']);

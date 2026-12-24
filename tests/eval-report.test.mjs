@@ -10,6 +10,14 @@ const rows = (withWins, withExtra = {}) => ['a', 'b'].flatMap((id) => ['without'
 }))));
 const render = (r) => renderCompare(r, lock, compareVerdict(r, lock.cases));
 
+test('the report says when the set was chosen under the relaxed rule', () => {
+  const r = rows(1);
+  assert.doesNotMatch(render(r), /quy tắc nới/);
+  const text = renderCompare(r, { ...lock, zeros: ['b'] }, compareVerdict(r, lock.cases));
+  assert.match(text, /quy tắc nới.*: b\./);
+  assert.doesNotMatch(text, /lúc được lúc không/);
+});
+
 test('the comparison report leads with the conclusion and shows every number', () => {
   const r = rows(1, { costUsd: 0.12, guardDenials: 2 });
   r[4].reason = 'cost-cap';

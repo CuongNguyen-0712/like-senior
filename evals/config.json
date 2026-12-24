@@ -1,6 +1,8 @@
 {
-  "app": "large-app",
-  "cases": "large-cases",
+  "suites": [
+    { "app": "large-app", "cases": "large-cases" },
+    { "app": "sample-app", "cases": "cases" }
+  ],
   "claude": { "command": "claude", "args": [] },
   "model": "claude-sonnet-5-5",
   "tools": "Bash,Read,Edit,Write,Grep,Glob,Skill",

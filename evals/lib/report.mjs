@@ -98,7 +98,9 @@ like-senior được gọi: ${called.length}/${withArm.length} lần. Đạt khi
 ## Giới hạn
 
 - Phép đo này chỉ bắt được cải thiện lớn. Cải thiện khoảng 15 điểm có thể bị bỏ lỡ, nên "không thấy ích lợi" không có nghĩa là đã chứng minh skill không có tác dụng.
-- Kết luận chỉ áp dụng cho loại việc mà agent không có like-senior làm được lúc được lúc không. Bài dễ đã bị loại, nên không biết like-senior có ảnh hưởng xấu tới việc dễ hay không.
+- ${lock.zeros
+    ? `Bộ bài chọn theo quy tắc nới sau khi đã thấy số liệu lọc${lock.zeros.length ? `, gồm bài mà bên không có like-senior trượt cả ba lần khi lọc: ${lock.zeros.join(', ')}` : ''}. Kết luận chỉ áp dụng cho loại việc agent hay làm sót.`
+    : 'Kết luận chỉ áp dụng cho loại việc mà agent không có like-senior làm được lúc được lúc không.'} Bài dễ đã bị loại, nên không biết like-senior có ảnh hưởng xấu tới việc dễ hay không.
 
 Model ${lock.model} · claude ${lock.claudeVersion} · like-senior ${lock.commit.slice(0, 7)} · seed ${lock.seed} · trần ${lock.capUsd} USD mỗi phiên · ${rows.length} phiên · ${usd(sum(rows, 'costUsd'))} quy đổi
 `;

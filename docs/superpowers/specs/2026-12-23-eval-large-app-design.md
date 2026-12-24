@@ -46,3 +46,13 @@ Lượt chạy thêm 48 phiên chỉ vừa trần nếu lượt lọc suôn sẻ
 
 - Người viết biết like-senior nhắc agent xem ảnh hưởng của thay đổi, và bài kiểm tra đúng loại thiếu sót đó. Kết quả tốt chỉ nói về loại việc này.
 - Bài có nhiều nơi phải sửa có thể quá khó. Giữ mỗi bài ở 2–4 nơi.
+
+## Bổ sung 2026-12-24: chọn bài theo quy tắc nới
+
+Hai đợt lọc cho 8 bài mà agent không làm đúng mọi lần, nhưng 4 trong đó là 0/3, trong khi quy tắc gốc chỉ cho giữ một bài 0/3. Người dùng đồng ý nới: giữ mọi bài 0/3 đã được đọc trace và xác nhận là trượt thật, rồi so sánh trên 6 bài, 48 phiên. Quyết định này có sau khi thấy số liệu lọc và trước khi có số liệu so sánh của bên có like-senior.
+
+- Sáu bài: `remove-item`, `change-address`, `change-sku`, `bank-transfer`, `gift-wrap` (dự án lớn) và `upload-background` (dự án nhỏ).
+- Bỏ `orders-paging` vì lần trượt còn tranh cãi được. Bỏ `order-cancel` vì ưu tiên bài ở giữa hơn bài 0/3 khi chọn từ dự án nhỏ.
+- Quy tắc kết luận (mục 7 của spec gốc) giữ nguyên: 4 lần mỗi bên mỗi bài, hơn ít nhất 20 điểm, tốt hơn ở ít nhất 4 bài, không nhiều vi phạm hơn.
+- Không có lượt chạy thêm: 202 + 48 = 250, còn 10 phiên. Kết quả "chưa rõ" là kết quả cuối của vòng này.
+- Lệnh `lock --pick` ghi các bài 0/3 và những gì đã đổi từ lúc lọc vào khoá; báo cáo so sánh nói rõ quy tắc nới. Bài, dự án mẫu và skill đổi thì không được chấp nhận, phải lọc lại.

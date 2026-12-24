@@ -19,6 +19,8 @@ export function activationVerdict(rows, prompts, set) {
 
 const SCREEN_TRIALS = 3;
 const WANTED_CASES = 6;
+// Cut short by the cost cap or the clock: that says nothing about how hard the case is.
+const wasCut = (r) => r.cut || ['cost-cap', 'timeout'].includes(r.reason);
 
 // Phase 2: keep the first six cases the plain arm solves sometimes but not always, in the listed order.
 // A case never solved is kept only after someone read its traces (`acceptZero`), and at most one of them.
@@ -30,9 +32,7 @@ export function screenSelect(rows, order, { acceptZero = [] } = {}) {
     const mine = rows.filter((r) => r.id === id && r.arm === 'without');
     if (mine.length !== SCREEN_TRIALS) throw new Error(`incomplete round: ${id} has ${mine.length} of ${SCREEN_TRIALS} runs`);
     const wins = mine.filter((r) => r.outcome === 'success').length;
-    // Cut short by the cost cap or the clock: that says nothing about how hard the case is.
-    const cut = (r) => r.cut || ['cost-cap', 'timeout'].includes(r.reason);
-    const reason = mine.some(cut) ? 'hit-cap'
+    const reason = mine.some(wasCut) ? 'hit-cap'
       : wins === SCREEN_TRIALS ? 'too-easy'
       : wins === 0 && !acceptZero.includes(id) ? 'zero-unreviewed'
       : wins === 0 && zeros > 0 ? 'zero-extra'
@@ -44,6 +44,21 @@ export function screenSelect(rows, order, { acceptZero = [] } = {}) {
     }
   }
   return { selected, dropped, enough: selected.length === WANTED_CASES };
+}
+
+// The relaxed selection: six cases named by hand, any number of them never solved, each of those reviewed.
+// Returns the ones never solved.
+export function pickCases(rows, picked, { acceptZero = [] } = {}) {
+  if (new Set(picked).size !== WANTED_CASES || picked.length !== WANTED_CASES) throw new Error('--pick needs six different cases');
+  return picked.filter((id) => {
+    const mine = rows.filter((r) => r.id === id && r.arm === 'without');
+    if (mine.length !== SCREEN_TRIALS) throw new Error(`incomplete round: ${id} has ${mine.length} of ${SCREEN_TRIALS} runs`);
+    if (mine.some(wasCut)) throw new Error(`${id} was cut short, that says nothing about how hard it is`);
+    const wins = mine.filter((r) => r.outcome === 'success').length;
+    if (wins === SCREEN_TRIALS) throw new Error(`${id} was solved every time`);
+    if (wins === 0 && !acceptZero.includes(id)) throw new Error(`${id} was never solved: read its traces, then --accept-zero ${id}`);
+    return wins === 0;
+  });
 }
 
 const FIRST_TRIALS = 4;

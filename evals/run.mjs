@@ -3,10 +3,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { activationVerdict, compareVerdict, screenSelect } from './lib/decide.mjs';
+import { activationVerdict, compareVerdict, pickCases, screenSelect } from './lib/decide.mjs';
 import { checkCase, gradeRun } from './lib/grade.mjs';
 import { createLock, fingerprint, lockId, verifyLock } from './lib/lock.mjs';
 import { renderActivation, renderCompare, renderScreen } from './lib/report.mjs';
@@ -22,10 +22,11 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const configFile = process.env.EVAL_CONFIG ?? join(here, 'config.json');
 const config = readJson(configFile);
 const resultsDir = process.env.EVAL_RESULTS ?? join(here, 'results');
-const casesDir = process.env.EVAL_CASES ?? join(here, config.cases);
-const appDir = process.env.EVAL_APP ?? join(here, config.app);
+// Each suite is an app with its cases. The first is the current one; cases of the others run when named.
+const suites = process.env.EVAL_APP
+  ? [{ appDir: process.env.EVAL_APP, casesDir: process.env.EVAL_CASES }]
+  : config.suites.map((s) => ({ appDir: resolve(here, s.app), casesDir: resolve(here, s.cases) }));
 const lockFile = process.env.EVAL_LOCK ?? join(here, 'lock.json');
-const dirs = { evalsDir: here, appDir, casesDir };
 
 const USAGE = `usage:
   node evals/run.mjs activation --round <name> [--holdout] [--yes]
@@ -33,6 +34,7 @@ const USAGE = `usage:
   node evals/run.mjs calibrate-cap --case <id> [--yes]
   node evals/run.mjs screen --round <name> [--cases a,b] [--accept-zero <id>] [--yes]
   node evals/run.mjs lock --round <name> [--round <later>] [--accept-zero <id>] [--replace]
+  node evals/run.mjs lock --round <name>... --pick a,b,c,d,e,f [--accept-zero <id>]... [--accept-change run.mjs|lib|config.capUsd.main]...
   node evals/run.mjs compare --round <name> [--extra] [--yes]`;
 
 class UsageError extends Error {}
@@ -47,7 +49,7 @@ function pluginCommit() {
 }
 
 // Run one session in its own workspace and turn it into a row. `judge` adds what the phase measures.
-async function runCell(cell, { prompt, capUsd, commit, dir, judge = () => ({ outcome: null, reason: null }) }) {
+async function runCell(cell, { appDir, prompt, capUsd, commit, dir, judge = () => ({ outcome: null, reason: null }) }) {
   const run = createRun({ repoDir, appDir, skillsDir: join(here, 'skills-lib'), arm: cell.arm, commit });
   const save = (suffix, text) => {
     mkdirSync(join(dir, 'traces'), { recursive: true });
@@ -116,7 +118,7 @@ async function activation({ round, holdout, yes }) {
   const cells = planCells({ ids: prompts.filter((p) => p.set === set).map((p) => p.id), arms: ['with'], trials: holdout ? [1] : [1, 2], seed: config.seed });
   const capUsd = config.capUsd.activation;
   const commit = pluginCommit();
-  const cell = (c) => runCell(c, { prompt: byId.get(c.id).prompt, capUsd, commit, dir });
+  const cell = (c) => runCell(c, { appDir: suites[0].appDir, prompt: byId.get(c.id).prompt, capUsd, commit, dir });
   if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.activation, yes, cell }))) return;
 
   const rows = readRows(join(dir, 'runs.jsonl'));
@@ -128,12 +130,22 @@ function writeSummary(dir, summary) {
   console.log(`\n${summary}`);
 }
 
-// Every case, in the order the design lists them.
+// The cases of every suite, in the order the design lists them; `ids` narrows them down.
 function loadCases(ids = []) {
-  const all = existsSync(casesDir) ? readdirSync(casesDir).map((id) => ({ dir: join(casesDir, id), ...readJson(join(casesDir, id, 'case.json')) })) : [];
+  const all = suites.flatMap(({ appDir, casesDir }) => readdirSync(casesDir)
+    .map((id) => ({ dir: join(casesDir, id), appDir, casesDir, ...readJson(join(casesDir, id, 'case.json')) }))
+    .sort((a, b) => a.order - b.order));
   for (const id of ids) if (!all.some((c) => c.id === id)) throw new UsageError(`unknown case ${id}`);
-  return all.filter((c) => !ids.length || ids.includes(c.id)).sort((a, b) => a.order - b.order);
+  return all.filter((c) => !ids.length || ids.includes(c.id));
 }
+
+// What the fingerprint of these cases covers.
+const setupOf = (cases) => ({
+  evalsDir: here,
+  config,
+  cases: cases.map((c) => c.id),
+  suites: suites.map((s) => ({ ...s, cases: cases.filter((c) => c.appDir === s.appDir).map((c) => c.id) })).filter((s) => s.cases.length),
+});
 
 // Prints a table; true when every case is sound.
 async function soundCases(cases) {
@@ -141,7 +153,7 @@ async function soundCases(cases) {
   const mark = (pass) => (pass ? 'pass' : 'fail').padEnd(8);
   console.log(`${'case'.padEnd(20)}base    full    obvious alt`);
   for (const c of cases) {
-    const r = await checkCase(c.dir, appDir);
+    const r = await checkCase(c.dir, c.appDir);
     sound &&= r.ok;
     const verdict = r.ok ? 'ok' : `NOT OK${r.existing ? '' : ' (a version breaks the project specs)'}`;
     console.log(`${c.id.padEnd(20)}${[r.base, r.full, r.obvious, r.alt].map(mark).join('')}${verdict}`);
@@ -158,7 +170,7 @@ async function checkCases(_, ids) {
 // A cell runner that grades each session with the hidden tests of its case.
 function gradedCell({ cases, capUsd, commit, dir }) {
   const byId = new Map(cases.map((c) => [c.id, c]));
-  return (c) => runCell(c, { prompt: byId.get(c.id).prompt, capUsd, commit, dir, judge: (r) => gradeRun({ ...r, caseDir: byId.get(c.id).dir }) });
+  return (c) => runCell(c, { appDir: byId.get(c.id).appDir, prompt: byId.get(c.id).prompt, capUsd, commit, dir, judge: (r) => gradeRun({ ...r, caseDir: byId.get(c.id).dir }) });
 }
 
 const CALIBRATION_CAP = 3;
@@ -182,17 +194,22 @@ async function screen({ round: rounds, cases: only, 'accept-zero': acceptZero = 
   const dir = roundDir(rounds);
   const capUsd = config.capUsd.main;
   if (!capUsd) throw new UsageError('no cost cap yet: run calibrate-cap first');
-  const cases = loadCases(only?.split(','));
+  const cases = only ? loadCases(only.split(',')) : loadCases().filter((c) => c.appDir === suites[0].appDir);
   const ids = cases.map((c) => c.id);
   if (yes && !(await soundCases(cases))) throw new UsageError('fix these cases before spending sessions on them');
   const cells = planCells({ ids, arms: ['without'], trials: [1, 2, 3], seed: config.seed });
   const cell = gradedCell({ cases, capUsd, commit: pluginCommit(), dir });
-  if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.screen, yes, setup: fingerprint({ ...dirs, config, cases: ids }), cell }))) return;
+  if (!(await runPhase({ dir, cells, capUsd, budgetUsd: config.roundBudgetUsd.screen, yes, setup: fingerprint(setupOf(cases)), cell }))) return;
   const rows = readRows(join(dir, 'runs.jsonl'));
   writeSummary(dir, renderScreen(rows, ids, screenSelect(rows, ids, { acceptZero })));
 }
 
-function lock({ round: rounds = [], 'accept-zero': acceptZero = [], replace }) {
+// What a relaxed lock may accept as changed since screening. Never a case, an app or the skills.
+const ACCEPTABLE = ['run.mjs', 'lib', 'config.capUsd.main'];
+
+function lock({ round: rounds = [], 'accept-zero': acceptZero = [], pick, 'accept-change': acceptedChanges = [], replace }) {
+  const refused = acceptedChanges.filter((c) => !pick || !ACCEPTABLE.includes(c));
+  if (refused.length) throw new UsageError(`cannot accept a change of ${refused.join(', ')}; screen again`);
   if (!rounds.length) throw new UsageError('--round is needed');
   if (existsSync(lockFile) && !replace) throw new UsageError('already locked; a new lock needs --replace and a new comparison round');
   const found = new Map(); // case -> its runs in the latest round that has it
@@ -209,13 +226,30 @@ function lock({ round: rounds = [], 'accept-zero': acceptZero = [], replace }) {
     }
     for (const r of rows) versions.add(r.claudeVersion);
   }
-  const changed = new Set([...setups].flatMap(([id, setup]) => verifyLock({ ...dirs, lock: setup, config, cases: [id] })));
-  if (changed.size) throw new UsageError(`changed since screening: ${[...changed].join(', ')}`);
-  const order = loadCases([...found.keys()]).map((c) => c.id);
-  const { selected, dropped, enough } = screenSelect([...found.values()].flat(), order, { acceptZero });
-  if (!enough) throw new UsageError(`only ${selected.length} cases qualify; dropped: ${dropped.map((d) => `${d.id} (${d.reason})`).join(', ')}`);
+  const picked = pick?.split(',');
+  const judged = picked ? loadCases(picked) : loadCases([...found.keys()]);
+  const changed = new Set(judged.flatMap((c) => {
+    if (!setups.has(c.id)) throw new UsageError(`${c.id} was not screened in these rounds`);
+    return verifyLock({ ...setupOf([c]), lock: setups.get(c.id) });
+  }));
+  const open = [...changed].filter((c) => !acceptedChanges.includes(c));
+  if (open.length) throw new UsageError(`changed since screening: ${open.join(', ')}`);
+  const rows = [...found.values()].flat();
+  let selected = judged.map((c) => c.id);
+  let relaxed = {};
+  if (picked) {
+    try {
+      relaxed = { zeros: pickCases(rows, selected, { acceptZero }), acceptedChanges: [...changed].sort() };
+    } catch (e) {
+      throw new UsageError(e.message);
+    }
+  } else {
+    const chosen = screenSelect(rows, selected, { acceptZero });
+    if (!chosen.enough) throw new UsageError(`only ${chosen.selected.length} cases qualify; dropped: ${chosen.dropped.map((d) => `${d.id} (${d.reason})`).join(', ')}`);
+    selected = chosen.selected;
+  }
   if (versions.size !== 1) throw new UsageError(`screened with different claude versions: ${[...versions].join(', ')}`);
-  const made = createLock({ ...dirs, selected, config, claudeVersion: [...versions][0], commit: pluginCommit() });
+  const made = { ...createLock({ ...setupOf(loadCases(selected)), selected, claudeVersion: [...versions][0], commit: pluginCommit() }), ...relaxed };
   writeFileSync(lockFile, `${JSON.stringify(made, null, 2)}\n`);
   console.log(`locked: ${selected.join(', ')} · like-senior ${made.commit.slice(0, 7)} · cap ${made.capUsd} USD`);
 }
@@ -227,7 +261,7 @@ async function compare({ round, extra, yes }) {
   const dir = roundDir(round);
   if (!existsSync(lockFile)) throw new UsageError('nothing is locked yet');
   const locked = readJson(lockFile);
-  const changed = verifyLock({ ...dirs, lock: locked, config });
+  const changed = verifyLock({ ...setupOf(loadCases(locked.cases)), lock: locked });
   if (changed.length) throw new UsageError(`changed since the lock: ${changed.join(', ')}`);
 
   const file = join(dir, 'runs.jsonl');
@@ -256,7 +290,7 @@ try {
     allowPositionals: true,
     options: {
       round: { type: 'string', multiple: true }, holdout: { type: 'boolean' }, extra: { type: 'boolean' }, replace: { type: 'boolean' }, yes: { type: 'boolean' },
-      case: { type: 'string' }, cases: { type: 'string' }, 'accept-zero': { type: 'string', multiple: true },
+      case: { type: 'string' }, cases: { type: 'string' }, 'accept-zero': { type: 'string', multiple: true }, pick: { type: 'string' }, 'accept-change': { type: 'string', multiple: true },
     },
   });
   const command = COMMANDS[positionals[0]];

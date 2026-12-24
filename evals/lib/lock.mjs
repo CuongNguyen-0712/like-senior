@@ -1,7 +1,7 @@
 // Freeze what the comparison depends on, and say what has changed since.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 // Settings that shape a session or its grade. The path to claude and the round budgets do not.
 const SETTINGS = ['model', 'tools', 'allowedTools', 'disallowedTools', 'env', 'budgetSubtype', 'timeoutMs', 'seed', 'closingLine', 'systemNote'];
@@ -17,18 +17,22 @@ function hashOf(path) {
   return hash.digest('hex');
 }
 
-const hashes = ({ evalsDir, appDir = join(evalsDir, 'sample-app'), casesDir = join(evalsDir, 'cases') }, cases) => ({
-  'sample-app': hashOf(appDir),
+// `suites` says which cases run on which app: [{ appDir, casesDir, cases }]. Rounds with a single app
+// have always recorded it as 'sample-app', whatever its name; several go by their own names.
+const hashes = ({ evalsDir, suites }) => ({
+  ...Object.fromEntries(suites.map((s) => [suites.length === 1 ? 'sample-app' : basename(s.appDir), hashOf(s.appDir)])),
   'skills-lib': hashOf(join(evalsDir, 'skills-lib')),
   lib: hashOf(join(evalsDir, 'lib')),
   'run.mjs': hashOf(join(evalsDir, 'run.mjs')),
-  ...Object.fromEntries(cases.map((id) => [`cases/${id}`, hashOf(join(casesDir, id))])),
+  ...Object.fromEntries(suites.flatMap((s) => s.cases.map((id) => [`cases/${id}`, hashOf(join(s.casesDir, id))]))),
 });
 
 const settingsOf = (config) => ({ ...Object.fromEntries(SETTINGS.map((k) => [k, config[k]])), 'capUsd.main': config.capUsd.main });
 
 // What a round of these cases depends on. Kept in its manifest, so a lock can tell whether it still holds.
-export const fingerprint = ({ config, cases, ...dirs }) => ({ settings: settingsOf(config), hash: hashes(dirs, cases) });
+export function fingerprint({ config, cases, evalsDir, appDir = join(evalsDir, 'sample-app'), casesDir = join(evalsDir, 'cases'), suites = [{ appDir, casesDir, cases }] }) {
+  return { settings: settingsOf(config), hash: hashes({ evalsDir, suites }) };
+}
 
 export const lockId = (lock) => createHash('sha256').update(JSON.stringify(lock)).digest('hex');
 

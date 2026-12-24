@@ -42,7 +42,7 @@ Khi có dòng `like-senior: hooks=active host=<tên>`, guard chạy trước m�
 | `destroy-rm` | Xoá đệ quy (`rm -r`, `Remove-Item -Recurse`, `rmdir /s`…) vào đường dẫn tuyệt đối, `~`, `$HOME` hoặc có `..`; kể cả sau `sudo`, `env`, `nohup` |
 | `git-force-push` | Force push vào `main`, `master`, `HEAD`, hoặc không nêu nhánh |
 | `db-destroy` | `DROP TABLE/DATABASE/SCHEMA`, `TRUNCATE` khi lệnh có CLI cơ sở dữ liệu (`psql`, `mysql`, `sqlite3`, `sqlcmd`…) |
-| `self-protect` | Công cụ ghi vào `.agents/like-senior/`, hoặc lệnh shell nhắc tới thư mục đó mà không chắc chắn chỉ đọc (`cat`, `ls`, `head`, `grep` đơn giản được cho qua); lệnh xoá, di chuyển hoặc thay chính thư mục đó hay `.agents` |
+| `self-protect` | Công cụ ghi vào `.agents/like-senior/`, hoặc lệnh shell nhắc tới thư mục đó mà không chắc chắn chỉ đọc (`cat`, `ls`, `head`, `grep` đơn giản được cho qua); lệnh xoá, di chuyển (`rm`, `mv`…) hoặc chép đè (`cp`, `ln`, `rsync`) lên chính thư mục đó hay `.agents` |
 | `project-force-push` | Force push vào nhánh dự án khai báo trong `guard.json` |
 | `project-prod-command` | Lệnh production dự án khai báo trong `guard.json` |
 | `project-secret-path` | Đường dẫn bí mật dự án khai báo trong `guard.json` |
@@ -51,6 +51,7 @@ Khi có dòng `like-senior: hooks=active host=<tên>`, guard chạy trước m�
 
 - Công cụ hosted của host (tìm kiếm web, fetch web).
 - Đọc gián tiếp qua lệnh phức tạp (script tự viết rồi chạy, biến môi trường, base64, ghép chuỗi).
+- Lệnh nguy hiểm đặt trong ngoặc hoặc cấu trúc shell (`(rm …)`, `{ rm …; }`, `if …; then rm …`), hoặc thư mục cấu hình bị xoá bằng cách khác (`find -delete`, `git clean`, `cd .agents` rồi xoá).
 - SQL phá huỷ chạy qua công cụ khác CLI cơ sở dữ liệu (ORM, script, MCP).
 - Phán đoán L3/L4: guard không biết một lệnh có chạm production hay không nếu nó không có trong danh sách mẫu. Phán đoán đó vẫn là việc của bạn theo [approval-policy](approval-policy.md).
 

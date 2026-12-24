@@ -227,3 +227,20 @@ test('self-protect: looking at the folder is allowed', () => {
   for (const command of ['git ls-files | head -80; ls .agents/like-senior 2>&1 | head', 'ls -a .agents', 'mkdir -p .agents', 'git add .agents', 'rm -rf .agents-old', 'rm -rf .agents/other'])
     allows({ command });
 });
+
+test('redirects, wrappers and assignments may come in any order before a command', () => {
+  for (const pre of ['A=1 >/dev/null', 'sudo >log', 'nohup >/dev/null', '>log sudo -n', '2>/dev/null A=1 env B=2'])
+    asks({ command: `${pre} rm -rf ~/x` }, 'destroy-rm');
+});
+
+test('self-protect: a redirect or bracket right after the folder does not hide it', () => {
+  for (const command of ['rm -rf .agents>/dev/null', 'rm -rf .agents/like-senior>/dev/null', 'rm -rf .agents/like-senior/>log', '(cd x && rm -rf .agents)',
+    'cp -r x .agents/like-senior 2>/dev/null', 'cp -r x .agents > log', 'ln -sfn x .agents 2>&1', 'rsync x/ .agents/ >/dev/null 2>&1'])
+    asks({ command }, 'self-protect');
+});
+
+test('copying out of the config folder or creating .env before other work is allowed', () => {
+  for (const command of ['cp -r .agents /tmp/bak', 'rsync -a .agents/ bak/', 'cp .env.example .env && npm run dev &',
+    'cp .env.example .env && curl "http://localhost/?a=1&b=2"'])
+    allows({ command });
+});

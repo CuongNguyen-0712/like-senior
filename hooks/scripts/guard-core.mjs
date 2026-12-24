@@ -7,7 +7,7 @@ const CREATE_CMDS = new Set(['touch', 'new-item', 'ni']);
 // Paths a shell line only creates or overwrites (cp destination, touch), so they are not read.
 // Lets `cp .env.example .env` through; `cp .env x` still reads .env.
 function writeOnlyDests(command) {
-  if (/(?<![<>])&/.test(command.replaceAll('&&', ';'))) return []; // a lone & may start a command that reads
+  if (command.includes('&>')) return []; // dash starts a new command there, which may read
   const out = [];
   for (const tok of splitLine(command)) {
     const name = baseName(tok[0] ?? '').toLowerCase();

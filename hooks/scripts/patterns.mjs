@@ -15,19 +15,26 @@ const split = (command, separator) =>
     .map((s) => stripWrappers((s.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((t) => t.replace(/^["']|["']$/g, ''))))
     .filter((t) => t.length);
 
-// One plain reading of the line, each command once.
-export const splitLine = (command) => split(command, SEPARATORS[0]);
+// One reading of the line, each command once. Only right when the line has no `&>`.
+export const splitLine = (command) => split(command, SEPARATORS[1]);
 
 // Split a shell line into simple commands, each a list of unquoted tokens; the same command can appear more than once.
 export const segments = (command) => SEPARATORS.flatMap((re) => split(command, re));
 
 // `sudo rm …`, `env A=1 rm …`, `nohup git push …` → the real command first.
 const WRAPPERS = new Set(['sudo', 'doas', 'env', 'command', 'nohup', 'xargs', 'time', 'exec', 'nice']);
+// Redirects and assignments may stand anywhere before it: `A=1 >/dev/null rm …`.
+const REDIRECT = /^(?:\d*|&)(?:>>|>\||>&|<>|>|<)(.*)$/;
 function stripWrappers(tok) {
   let i = 0;
-  // `>/dev/null rm …`: redirects may come before the command.
-  for (let m; i < tok.length && (m = /^(?:\d*|&)(?:>>|>\||>&|<>|>|<)(.*)$/.exec(tok[i])); ) i += m[1] === '' ? 2 : 1;
-  while (i < tok.length && (WRAPPERS.has(tok[i]) || /^\w+=/.test(tok[i]) || (i > 0 && WRAPPERS.has(tok[i - 1]) && tok[i].startsWith('-')))) i++;
+  let wrapped = false;
+  while (i < tok.length) {
+    const redirect = REDIRECT.exec(tok[i]);
+    if (redirect) i += redirect[1] === '' ? 2 : 1;
+    else if (WRAPPERS.has(tok[i])) { wrapped = true; i++; }
+    else if (/^\w+=/.test(tok[i]) || (wrapped && tok[i].startsWith('-'))) i++;
+    else break;
+  }
   return tok.slice(i);
 }
 
@@ -73,11 +80,19 @@ export function makeForcePushTest(branches) {
     });
 }
 
-// Commands that remove, move or replace a folder named without a trailing slash. `.agents` holds the project config.
-const REPLACERS = new Set([...RM_NAMES, 'mv', 'move', 'move-item', 'mi', 'ren', 'rename', 'rename-item', 'rni', 'cp', 'copy', 'copy-item', 'cpi', 'ln', 'rsync']);
+// Commands that can remove, move or replace a folder. `.agents` holds the project config.
+const REMOVERS = new Set([...RM_NAMES, 'mv', 'move', 'move-item', 'mi', 'ren', 'rename', 'rename-item', 'rni']);
+const COPIERS = new Set(['cp', 'copy', 'copy-item', 'cpi', 'ln', 'rsync']); // these only change their last argument
 const CONFIG_DIR = /(^|\/)\.agents(\/like-senior)?(\/\*?)?$/;
+const withoutRedirects = (tok) =>
+  tok.filter((t, i) => !REDIRECT.test(t) && REDIRECT.exec(tok[i - 1] ?? '')?.[1] !== '');
 const replacesConfigDir = (command) =>
-  segments(command).some((tok) => REPLACERS.has(baseName(tok[0]).toLowerCase()) && tok.slice(1).some((a) => CONFIG_DIR.test(normPath(a))));
+  segments(command).some((tok) => {
+    const name = baseName(tok[0]).toLowerCase();
+    // `.agents>/dev/null` and `.agents)` still name the folder.
+    const args = withoutRedirects(tok.slice(1)).map((a) => normPath(a.replace(/[<>)].*$/, ''))).filter((a) => a !== '' && !a.startsWith('-'));
+    return REMOVERS.has(name) ? args.some((a) => CONFIG_DIR.test(a)) : COPIERS.has(name) && CONFIG_DIR.test(args.at(-1) ?? '');
+  });
 
 const DB_CLIS = new Set(['psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd', 'mongosh', 'clickhouse-client', 'duckdb', 'cockroach']);
 const DESTRUCTIVE_SQL = /\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE\s+(TABLE\s+)?[\w"`.[]+)/i;
